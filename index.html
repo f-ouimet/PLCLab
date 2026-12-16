@@ -12,6 +12,12 @@
       <button id="run-btn" class="run">▶ Run</button>
       <button id="stop-btn" class="stop" disabled>■ Stop</button>
       <span id="status" class="status">STOPPED</span>
+      <label class="examples">PLC
+        <select id="plc-mode">
+          <option value="builtin">Built-in</option>
+          <option value="external">External (Modbus)</option>
+        </select>
+      </label>
       <span class="spacer"></span>
       <label class="examples">Machine
         <select id="machine"></select>
@@ -41,6 +47,19 @@
         <div id="error" class="error" hidden></div>
         <div id="ladder-editor" class="lang-pane" data-lang="ladder"></div>
         <div id="st-editor" class="lang-pane" data-lang="st"></div>
+        <div id="external-panel" class="external" hidden>
+          <h3>External PLC over Modbus TCP</h3>
+          <p class="muted">Your PLC (OpenPLC, Ignition, a real PLC…) controls the machine through the <b>PLCLab bridge</b> running on your computer. See <a href="https://github.com/f-ouimet/plclab/blob/main/docs/EXTERNAL_PLC.md" target="_blank">the setup guide</a>.</p>
+          <div class="bridge-row">
+            <input id="bridge-url" size="28" />
+            <button id="bridge-connect">Connect</button>
+            <span id="bridge-status" class="bridge-status">Disconnected</span>
+          </div>
+          <table class="io map">
+            <thead><tr><th>Signal</th><th>Modbus</th><th>OpenPLC</th><th>Ignition</th></tr></thead>
+            <tbody id="map-table"></tbody>
+          </table>
+        </div>
         <details class="io-details" open>
           <summary>Machine I/O</summary>
           <table id="io-table" class="io"></table>

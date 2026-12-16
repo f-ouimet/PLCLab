@@ -158,3 +158,14 @@ input.invalid { border-color: var(--stop); }
 .faults label span { display: flex; flex-direction: column; }
 .faults small { color: var(--muted); }
 .faults.active summary { color: #ff8a80; font-weight: 600; }
+
+/* ---- External PLC ---- */
+.external h3 { margin: 0.2rem 0; font-size: 1rem; }
+.external a { color: var(--accent); }
+.bridge-row { display: flex; gap: 0.5rem; align-items: center; margin: 0.5rem 0; flex-wrap: wrap; }
+.bridge-status { font-size: 0.85rem; color: var(--muted); }
+.bridge-status.ok { color: var(--power); }
+.bridge-status.warn { color: #f1c40f; }
+.io.map th { text-align: left; color: var(--muted); font-weight: 500; padding: 0.2rem 0.4rem; border-bottom: 1px solid var(--border); }
+.io.map td { font-family: var(--mono); }
+.editor-panel.external-mode .tabs, .editor-panel.external-mode .lang-pane, .editor-panel.external-mode .error { display: none !important; }

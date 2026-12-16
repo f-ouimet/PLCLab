@@ -47,6 +47,16 @@ Boxes arrive on a conveyor; about a third are red (defective). Your program shou
 
 Add `?autostart` to the URL to run and press Start automatically.
 
+## Challenges and faults
+
+Open **🏁 Challenges** above the editor, pick a task and press **Start challenge**. PLCLab resets the machine, runs your program, presses the panel buttons itself and tells you whether you passed. Some challenges inject a fault (a jammed belt, a stuck valve) that your program must detect. Completed challenges get a ✓.
+
+The **⚠ Faults** menu in the 3D view lets you break things yourself: jam the conveyor, kill a sensor, seize the pusher, freeze the level transmitter…
+
+## External PLCs (OpenPLC, Ignition)
+
+Set **PLC → External (Modbus)** and run the bridge (`npm run start:bridge`) to drive the machines from OpenPLC, Ignition or any Modbus TCP master. Full setup: [docs/EXTERNAL_PLC.md](docs/EXTERNAL_PLC.md).
+
 ## Using the editors
 
 - **Ladder**: drag a part from the palette onto a **+** slot (or click a part, then click a slot). Contacts and boxes go on the rung; coils go in the right-hand column. Click an element to change its tag, timer time or counter preset; *Delete* removes it. `M1`–`M8` are spare memory bits.
@@ -87,5 +97,8 @@ src/
   plc/            PLC engine (IR, interpreter, scan cycle, ladder + ST compilers)
   machines/       one folder per machine: model (physics + I/O), view (Three.js), examples
   ui/             ladder and Structured Text editors
+  bridge/         browser side of the external-PLC bridge (I/O map, WebSocket client)
+bridge/           the bridge program: Modbus TCP server + web server (Node.js)
+docs/             guides (external PLC setup)
 tests/            Vitest unit tests
 ```

@@ -1,10 +1,12 @@
 import './style.css';
 import {
-  compileLadder, compileSt, LadderCompileError, PlcRuntime, StSyntaxError, type LadderProgram, type Program,
+  compileLadder, compileSt, LadderCompileError, PlcRuntime, StSyntaxError, type LadderProgram, type Program, type Value,
 } from './plc';
 import { MACHINES, MEMORY_BITS, type Machine } from './machines';
 import type { MachineView } from './machines/machine';
 import { ChallengeRun } from './machines/challengeRunner';
+import { BridgeClient, defaultBridgeUrl, type BridgeStatus } from './bridge/client';
+import { buildIoMap, ignitionPath, modbusRef, openPlcAddress } from './bridge/ioMap';
 import { LadderEditor } from './ui/ladderEditor';
 import { StEditor } from './ui/stEditor';
 
@@ -37,6 +39,17 @@ const chProgress = $<HTMLSpanElement>('challenge-progress');
 const faultsBox = $<HTMLDetailsElement>('faults');
 const faultList = $<HTMLDivElement>('fault-list');
 let challengeRun: ChallengeRun | null = null;
+type Mode = 'builtin' | 'external';
+let mode: Mode = 'builtin';
+let bridge: BridgeClient | null = null;
+const modeSel = $<HTMLSelectElement>('plc-mode');
+const editorPanel = $<HTMLElement>('editor-panel');
+const externalPanel = $<HTMLDivElement>('external-panel');
+const bridgeUrl = $<HTMLInputElement>('bridge-url');
+const bridgeBtn = $<HTMLButtonElement>('bridge-connect');
+const bridgeStatus = $<HTMLSpanElement>('bridge-status');
+const mapTable = $<HTMLTableSectionElement>('map-table');
+bridgeUrl.value = localStorage.getItem('plclab:v1:bridge-url') ?? defaultBridgeUrl();
 const DONE_KEY = 'plclab:v1:done';
 const doneSet = (): Set<string> => new Set(JSON.parse(localStorage.getItem(DONE_KEY) ?? '[]') as string[]);
 
@@ -120,6 +133,71 @@ function selectMachine(id: string): void {
   challengeRun = null;
   renderChallenges();
   renderFaults();
+  renderMap();
+  if (bridge) connectBridge();
+}
+
+// ---------- External PLC (bridge) ----------
+function renderMap(): void {
+  mapTable.replaceChildren();
+  for (const e of buildIoMap(machine.io)) {
+    const tr = mapTable.insertRow();
+    const label = e.dir === 'command' ? `${e.name} (HMI button)` : `${e.name} ${e.dir === 'input' ? 'IN' : 'OUT'}`;
+    for (const text of [label, `${modbusRef(e)} (${e.table.toUpperCase()} ${e.addr})`, openPlcAddress(e), ignitionPath(e)]) {
+      tr.insertCell().textContent = text;
+    }
+  }
+}
+
+function showBridgeStatus(s: BridgeStatus): void {
+  const polling = s.lastRequestMs !== null && s.lastRequestMs < 3000;
+  bridgeStatus.className = `bridge-status ${s.state === 'connected' ? (polling ? 'ok' : 'warn') : ''}`;
+  bridgeStatus.textContent =
+    s.state === 'disconnected' ? 'Disconnected (is the bridge running?)'
+    : s.state === 'connecting' ? 'Connecting…'
+    : polling ? `Bridge connected · ${s.modbusClients} Modbus client${s.modbusClients === 1 ? '' : 's'} polling`
+    : 'Bridge connected · waiting for a PLC to poll';
+  bridgeBtn.textContent = s.state === 'disconnected' && !bridge ? 'Connect' : 'Disconnect';
+  if (mode === 'external') {
+    status.textContent = polling ? 'EXTERNAL PLC' : 'EXTERNAL (no PLC)';
+    status.className = `status ${polling ? 'running' : ''}`;
+  }
+}
+
+function connectBridge(): void {
+  bridge?.disconnect();
+  localStorage.setItem('plclab:v1:bridge-url', bridgeUrl.value);
+  bridge = new BridgeClient(bridgeUrl.value, machine.id, buildIoMap(machine.io));
+  bridge.onStatus = showBridgeStatus;
+  bridge.connect();
+}
+
+bridgeBtn.addEventListener('click', () => {
+  if (bridge) {
+    bridge.disconnect();
+    bridge = null;
+    showBridgeStatus({ state: 'disconnected', modbusClients: 0, lastRequestMs: null });
+  } else connectBridge();
+});
+
+modeSel.addEventListener('change', () => setMode(modeSel.value as Mode));
+function setMode(m: Mode): void {
+  mode = m;
+  modeSel.value = m;
+  runtime.stop();
+  const ext = m === 'external';
+  editorPanel.classList.toggle('external-mode', ext);
+  externalPanel.hidden = !ext;
+  runBtn.hidden = stopBtn.hidden = ext;
+  if (ext) {
+    if (!bridge) connectBridge();
+    showBridgeStatus(bridge!.status);
+  } else {
+    bridge?.disconnect();
+    bridge = null;
+    status.textContent = runtime.runState;
+    status.className = 'status';
+  }
 }
 
 function renderChallenges(): void {
@@ -143,6 +221,11 @@ chSel.addEventListener('change', showChallenge);
 chStart.addEventListener('click', () => {
   const c = machine.challenges.find((x) => x.id === chSel.value);
   if (!c) return;
+  if (mode === 'external') {
+    challengeRun = new ChallengeRun(machine, c); // your external PLC is judged as-is
+    renderFaults();
+    return;
+  }
   const prog = compile();
   if (!prog) return;
   hideError();
@@ -272,11 +355,21 @@ let sinceRefresh = 0;
 function frame(now: number): void {
   const dt = Math.min((now - last) / 1000, 0.1);
   last = now;
-  if (runtime.runState === 'RUNNING') updateChallenge(dt);
+  if (mode === 'external' || runtime.runState === 'RUNNING') updateChallenge(dt);
   const inputs = machine.readInputs();
-  for (const [k, v] of Object.entries(inputs)) runtime.setInput(k, v);
-  runtime.tick(dt * 1000);
-  machine.writeOutputs((n) => runtime.getOutput(n));
+  let outputOf: (name: string) => Value;
+  if (mode === 'external' && bridge) {
+    // HMI buttons written by Ignition (coils 100+) act like pressing the panel buttons.
+    for (const [k, v] of Object.entries(bridge.remote)) if (v) inputs[k] = true;
+    bridge.sendInputs(inputs);
+    const out = bridge.outputs;
+    outputOf = (n) => out[n] ?? false;
+  } else {
+    for (const [k, v] of Object.entries(inputs)) runtime.setInput(k, v);
+    runtime.tick(dt * 1000);
+    outputOf = (n) => runtime.getOutput(n);
+  }
+  machine.writeOutputs(outputOf);
   machine.step(dt);
   view?.update(dt);
 
@@ -285,7 +378,7 @@ function frame(now: number): void {
     sinceRefresh = 0;
     ladder.refresh();
     for (const v of machine.io) {
-      const val = v.scope === 'input' ? inputs[v.name] : runtime.getOutput(v.name);
+      const val = v.scope === 'input' ? inputs[v.name] : outputOf(v.name);
       const dot = dots.get(v.name)!;
       if (v.type === 'BOOL') dot.classList.toggle('on', Boolean(val));
       else dot.title = String(val);
@@ -297,6 +390,7 @@ function frame(now: number): void {
 
 const params = new URLSearchParams(location.search);
 selectMachine(params.get('machine') ?? 'sorter');
+if (params.get('plc') === 'external') setMode('external');
 requestAnimationFrame(frame);
 
 // `?autostart` in the URL: run the PLC and press Start, handy for demos and kiosks.
