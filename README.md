@@ -10,7 +10,7 @@ Built for self-study, for students, and as a portfolio piece.
 2. **PLC engine** (done): scan cycle (read inputs → execute → write outputs), contacts, coils, timers, counters. Ladder and ST compile to one shared intermediate form.
 3. **3D station** (done): conveyor, box feeder, photo-eye + colour sensor, pusher with limit switches, clickable Start/Stop buttons, stack light, good/reject bins with counters.
 4. **Editors** (done): drag-and-drop ladder editor with live power flow and timer/counter values, Structured Text editor with highlighting and error lines, example programs, autosave in the browser.
-5. **Water tank station** (next): a second scene for filling/level control.
+5. **Water tank station** (done): fill and drain valves, mixer, low/high level switches and a 0–100 % level transmitter. Pick it from the **Machine** menu (or `?machine=tank`).
 
 ## The PLC engine
 
@@ -54,6 +54,20 @@ Add `?autostart` to the URL to run and press Start automatically.
 - **Run** compiles the program on the visible tab and starts the PLC. Editing is locked while running; in ladder view, energised wires and elements turn green.
 - Your programs are saved in the browser automatically. **Examples** loads ready-made programs and exercises.
 
+## The water tank
+
+| Signal | Dir | Meaning |
+|---|---|---|
+| `Start`, `Stop` | IN | Panel buttons |
+| `LevelLow`, `LevelHigh` | IN | Level switches at 20 % and 80 % |
+| `Level` | IN (INT) | Level transmitter, 0–100 % |
+| `FillValve` | OUT | Inlet, 50 L/s into a 1000 L tank |
+| `DrainValve` | OUT | Drain, flow falls with level |
+| `Mixer` | OUT | Mixer motor; running it below 20 % counts as dry mixing |
+| `LampGreen`, `LampRed` | OUT | Stack light |
+
+A small tap is always open, so the level drifts down on its own. Examples: level control in ladder and ST, a fill/mix/drain batch sequence, and an overflow exercise to fix.
+
 ## Running locally
 
 Requires Node.js 22+.
@@ -69,8 +83,9 @@ npm run build   # production build into dist/
 
 ```
 src/
-  main.ts         wires the toolbar, PLC runtime and 3D scene together
-  plc/            PLC runtime (scan cycle, languages)
-  scene/          Three.js factory scene
+  main.ts         wires the toolbar, editors, PLC runtime and machine together
+  plc/            PLC engine (IR, interpreter, scan cycle, ladder + ST compilers)
+  machines/       one folder per machine: model (physics + I/O), view (Three.js), examples
+  ui/             ladder and Structured Text editors
 tests/            Vitest unit tests
 ```

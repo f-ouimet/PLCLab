@@ -8,7 +8,10 @@
  *
  * Coordinates: metres; x runs along the belt, z across it (pusher on the -z side).
  */
-import type { Value, VarDecl } from '../plc';
+import type { Value, VarDecl } from '../../plc';
+import type { Machine } from '../machine';
+import { SORTER_EXAMPLES } from './examples';
+import { createSorterView } from './view';
 
 export const BELT_START = -2.5;
 export const BELT_END = 2.5;
@@ -74,7 +77,12 @@ export interface StationCounts {
   mistakes: number;
 }
 
-export class Station {
+export class SorterModel implements Machine {
+  readonly id = 'sorter';
+  readonly name = 'Box sorter';
+  readonly io = STATION_IO;
+  readonly descriptions = IO_DESCRIPTIONS;
+  readonly examples = SORTER_EXAMPLES;
   boxes: Box[] = [];
   /** 0 = retracted, 1 = extended. */
   pusher = 0;
@@ -195,22 +203,23 @@ export class Station {
     }
   }
 
+  press(input: string, pressed: boolean): void {
+    if (input === 'Start') this.startPressed = pressed;
+    if (input === 'Stop') this.stopPressed = pressed;
+  }
+
+  summary(): string {
+    const c = this.counts;
+    return `Good ${c.good}   Rejected ${c.reject}   Mistakes ${c.mistakes}`;
+  }
+
+  createView(container: HTMLElement) {
+    return createSorterView(container, this);
+  }
+
   private drop(b: Box, bin: 'good' | 'reject'): void {
     b.state = 'falling';
     b.bin = bin;
   }
 }
 
-/** Starter program loaded until the editors arrive: run the belt and kick out red boxes. */
-export const DEMO_ST = `(* Sorting station demo:
-   Start/Stop run the conveyor, red boxes get pushed into the reject bin. *)
-VAR
-  Kick : TP;
-END_VAR
-
-Conveyor := (Start OR Conveyor) AND NOT Stop;
-Kick(IN := Conveyor AND Sensor AND RedBox, PT := T#600ms);
-Pusher := Kick.Q;
-LampGreen := Conveyor;
-LampRed := NOT Conveyor;
-`;

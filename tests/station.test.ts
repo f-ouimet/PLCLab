@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { compileSt, PlcRuntime } from '../src/plc';
-import { DEMO_ST, Station, STATION_IO } from '../src/scene/station';
+import { SorterModel as Station, STATION_IO } from '../src/machines/sorter/model';
+import { DEMO_ST } from '../src/machines/sorter/examples';
 
 /** Seeded PRNG so box colours are repeatable. */
 function rng(seed: number) {

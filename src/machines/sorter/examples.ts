@@ -1,19 +1,20 @@
 /** Example programs shown in the Examples menu. */
-import type { LadderProgram, VarDecl } from '../plc';
-import { DEMO_ST } from '../scene/station';
+import type { LadderProgram } from '../../plc';
+import type { Example } from '../machine';
 
-/** Internal memory bits available to ladder programs (ST programs declare their own in VAR). */
-export const MEMORY_BITS: VarDecl[] = Array.from({ length: 8 }, (_, i) => ({
-  name: `M${i + 1}`, type: 'BOOL', scope: 'memory',
-}));
+/** Run the belt and kick out red boxes. */
+export const DEMO_ST = `(* Sorting station demo:
+   Start/Stop run the conveyor, red boxes get pushed into the reject bin. *)
+VAR
+  Kick : TP;
+END_VAR
 
-export interface Example {
-  name: string;
-  description: string;
-  lang: 'ladder' | 'st';
-  ladder?: LadderProgram;
-  st?: string;
-}
+Conveyor := (Start OR Conveyor) AND NOT Stop;
+Kick(IN := Conveyor AND Sensor AND RedBox, PT := T#600ms);
+Pusher := Kick.Q;
+LampGreen := Conveyor;
+LampRed := NOT Conveyor;
+`;
 
 const SORTER_LADDER: LadderProgram = {
   rungs: [
@@ -77,7 +78,7 @@ LampGreen := Conveyor;
 LampRed := Rejects.Q;
 `;
 
-export const EXAMPLES: Example[] = [
+export const SORTER_EXAMPLES: Example[] = [
   { name: 'Sorter (ladder)', description: 'Run the belt, push red boxes off', lang: 'ladder', ladder: SORTER_LADDER },
   { name: 'Sorter (Structured Text)', description: 'Same sorter in ST', lang: 'st', st: DEMO_ST },
   { name: 'Start/Stop exercise (ladder)', description: 'Add a seal-in branch', lang: 'ladder', ladder: START_STOP_LADDER },
