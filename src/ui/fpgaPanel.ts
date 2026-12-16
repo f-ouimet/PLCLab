@@ -170,29 +170,58 @@ export class FpgaPanel {
   private renderDrawing(): void {
     const b = this.board;
     const armedSig = this.signals.find((s) => s.id === this.armed);
-    const grid = b.ballGrid;
-    const step = 26;
-    const gridW = grid ? grid.cols * step + 50 : 0;
-    const svg = svgEl('svg', { viewBox: `0 0 ${b.size.w + gridW} ${Math.max(b.size.h + 40, grid ? grid.rows.length * step + 80 : 0)}`, class: 'board-svg' });
+    const svg = svgEl('svg', { viewBox: `0 0 ${b.size.w} ${b.size.h + 20}`, class: 'board-svg' });
     svgEl('rect', { x: 5, y: 5, width: b.size.w - 10, height: b.size.h - 10, rx: 14, class: 'pcb' }, svg);
     // FPGA chip and USB connector, just for orientation.
-    const chip = svgEl('rect', { x: b.size.w / 2 - 55, y: b.size.h / 2 - 55, width: 110, height: 90, rx: 4, class: 'chip' }, svg);
+    const vertical = b.id === 'ice40hx8k';
+    const chip = svgEl('rect', { x: b.size.w / 2 - 55, y: vertical ? 110 : b.size.h / 2 - 55, width: 110, height: 90, rx: 4, class: 'chip' }, svg);
     chip.append(Object.assign(document.createElementNS(SVG, 'title'), { textContent: b.fpga }));
-    svgEl('text', { x: b.size.w / 2, y: b.size.h / 2 - 5, class: 'chip-text' }, svg).textContent = b.id === 'tangnano9k' ? 'GW1NR-9' : 'iCE40 HX8K';
-    svgEl('rect', { x: 0, y: b.size.h / 2 - 25, width: 40, height: 50, rx: 3, class: 'usb' }, svg);
-    svgEl('text', { x: 20, y: b.size.h / 2 + 4, class: 'usb-text' }, svg).textContent = 'USB';
+    svgEl('text', { x: b.size.w / 2, y: vertical ? 160 : b.size.h / 2 - 5, class: 'chip-text' }, svg).textContent = vertical ? 'iCE40 HX8K' : 'GW1NR-9';
+    if (vertical) {
+      svgEl('rect', { x: b.size.w / 2 - 25, y: b.size.h - 45, width: 50, height: 40, rx: 3, class: 'usb' }, svg);
+      svgEl('text', { x: b.size.w / 2, y: b.size.h - 22, class: 'usb-text' }, svg).textContent = 'USB';
+    } else {
+      svgEl('rect', { x: 0, y: b.size.h / 2 - 25, width: 40, height: 50, rx: 3, class: 'usb' }, svg);
+      svgEl('text', { x: 20, y: b.size.h / 2 + 4, class: 'usb-text' }, svg).textContent = 'USB';
+    }
+    for (const [name, r] of Object.entries(b.headers ?? {})) {
+      svgEl('rect', { x: r.x, y: r.y, width: r.w, height: r.h, rx: 3, class: 'header' }, svg);
+      svgEl('text', { x: r.x + r.w / 2, y: r.y - 6, class: 'header-name' }, svg).textContent = name;
+    }
 
-    const drawPin = (pin: BoardPin, x: number, y: number, r: number, inGrid = false) => {
-      const sig = this.signalOnPin(pin.loc);
+    for (const pp of b.powerPins ?? []) {
+      const sq = svgEl('rect', { x: pp.x - 6, y: pp.y - 6, width: 12, height: 12, rx: 2, class: 'power-pin' }, svg);
+      sq.append(Object.assign(document.createElementNS(SVG, 'title'), { textContent: 'Power or ground' }));
+    }
+
+    // Header signal labels sit in the board's free middle area, joined by a leader line.
+    const leaderRows = new Map<string, number>();
+    const drawPin = (pin: BoardPin) => {
+      const { x, y } = pin;
+      const r = pin.kind === 'gpio' ? (pin.header ? 9 : 7) : 9;
+      const sig = pin.reserved ? undefined : this.signalOnPin(pin.loc);
       const ok = !armedSig || pinAccepts(pin, armedSig.dir);
-      const g = svgEl('g', { class: `pin ${pin.kind} ${sig ? 'used' : ''} ${armedSig ? (ok ? 'target' : 'blocked') : ''}`, transform: `translate(${x},${y})` }, svg);
+      const g = svgEl('g', {
+        class: `pin ${pin.kind} ${pin.reserved ? 'reserved' : ''} ${sig ? 'used' : ''} ${armedSig ? (ok ? 'target' : 'blocked') : ''}`,
+        transform: `translate(${x},${y})`,
+      }, svg);
       if (pin.kind === 'button') svgEl('rect', { x: -r - 4, y: -r - 4, width: 2 * r + 8, height: 2 * r + 8, rx: 4 }, g);
       else svgEl('circle', { r }, g);
       const title = document.createElementNS(SVG, 'title');
-      title.textContent = `${pin.kind === 'gpio' ? 'Pin' : pin.label + ', pin'} ${pin.loc}${sig ? ` → ${sig.label}` : ''}`;
+      const where = pin.header ? `Ball ${pin.loc} (${pin.header})` : `${pin.kind === 'gpio' ? 'Pin' : pin.label + ', pin'} ${pin.loc}`;
+      title.textContent = `${where}${pin.reserved ? `: ${pin.reserved}` : sig ? ` → ${sig.label}` : ''}`;
       g.append(title);
-      if (pin.kind !== 'gpio') svgEl('text', { y: pin.kind === 'button' ? -r - 9 : r + 13, class: 'pin-label' }, g).textContent = pin.label;
-      if (sig && !inGrid) {
+      if (pin.header) svgEl('text', { y: 3, class: 'ball-name' }, g).textContent = pin.loc;
+      else if (pin.kind !== 'gpio') svgEl('text', { y: pin.kind === 'button' ? -r - 9 : r + 13, class: 'pin-label' }, g).textContent = pin.label;
+      if (sig && pin.header) {
+        const left = x < b.size.w / 2;
+        const lx = left ? 170 : b.size.w - 170;
+        const n = leaderRows.get(`${left}${y}`) ?? 0;
+        leaderRows.set(`${left}${y}`, n + 1);
+        const ly = y + n * 11;
+        svgEl('path', { d: `M${x + (left ? r : -r)},${y} L${lx + (left ? -8 : 8)},${ly}`, class: `leader ${sig.dir}` }, svg);
+        svgEl('text', { x: lx, y: ly + 4, class: `sig-label ${sig.dir} ${left ? 'angled' : 'end'}` }, svg).textContent = sig.label;
+      } else if (sig) {
         // Angled labels so neighbouring pins don't overlap.
         const below = pin.kind === 'led' || (pin.kind === 'gpio' && y < b.size.h / 2);
         const dy = pin.kind === 'led' ? r + 24 : pin.kind === 'button' ? -r - 22 : below ? r + 18 : -r - 18;
@@ -203,6 +232,7 @@ export class FpgaPanel {
         t.textContent = sig.label;
       }
       g.addEventListener('click', () => {
+        if (pin.reserved) return;
         if (armedSig) {
           if (ok) this.assign(armedSig.id, pin);
         } else if (sig) {
@@ -213,42 +243,10 @@ export class FpgaPanel {
       });
     };
     for (const p of b.pins) {
-      if (p.kind === 'gpio') {
+      if (p.kind === 'gpio' && !p.header) {
         svgEl('text', { x: p.x, y: p.y < b.size.h / 2 ? p.y + 22 : p.y - 14, class: 'pin-num' }, svg).textContent = p.loc;
       }
-      drawPin(p, p.x, p.y, p.kind === 'gpio' ? 7 : 9);
-    }
-
-    if (grid) {
-      // Ball grid of the FPGA package, seen from the top.
-      const ox = b.size.w + 30;
-      const oy = 40;
-      svgEl('text', { x: ox + (grid.cols * step) / 2, y: 20, class: 'grid-title' }, svg).textContent = 'FPGA balls (CT256 package), top view';
-      grid.rows.forEach((row, ri) => {
-        svgEl('text', { x: ox - 12, y: oy + ri * step + 4, class: 'pin-num' }, svg).textContent = row;
-        for (let c = 1; c <= grid.cols; c++) {
-          const loc = `${row}${c}`;
-          const x = ox + (c - 1) * step + 6;
-          const y = oy + ri * step;
-          if (grid.usable.includes(loc)) drawPin({ loc, label: loc, kind: 'gpio', x, y }, x, y, 8, true);
-          else {
-            const dot = svgEl('circle', { cx: x, cy: y, r: 4, class: grid.reserved[loc] ? 'ball reserved' : 'ball' }, svg);
-            const t = document.createElementNS(SVG, 'title');
-            t.textContent = grid.reserved[loc] ? `${loc}: ${grid.reserved[loc]}` : `${loc}: not a user I/O`;
-            dot.append(t);
-          }
-        }
-      });
-      for (let c = 1; c <= grid.cols; c++) {
-        svgEl('text', { x: ox + (c - 1) * step + 6, y: oy + grid.rows.length * step + 2, class: 'pin-num' }, svg).textContent = String(c);
-      }
-      const ly = oy + grid.rows.length * step + 22;
-      svgEl('circle', { cx: ox, cy: ly - 4, r: 6, class: 'legend-io' }, svg);
-      svgEl('text', { x: ox + 10, y: ly, class: 'legend' }, svg).textContent = 'free I/O';
-      svgEl('circle', { cx: ox + 90, cy: ly - 4, r: 4, class: 'ball reserved' }, svg);
-      svgEl('text', { x: ox + 100, y: ly, class: 'legend' }, svg).textContent = 'used by the board (hover)';
-      svgEl('circle', { cx: ox + 290, cy: ly - 4, r: 4, class: 'ball' }, svg);
-      svgEl('text', { x: ox + 300, y: ly, class: 'legend' }, svg).textContent = 'not I/O';
+      drawPin(p);
     }
     this.drawing.replaceChildren(svg);
   }
@@ -275,7 +273,7 @@ export class FpgaPanel {
       sel.add(new Option('not wired', ''));
       for (const p of pins.filter((x) => pinAccepts(x, s.dir))) {
         const other = this.signalOnPin(p.loc);
-        const label = p.kind === 'gpio' ? `pin ${p.loc}` : `${p.label} (pin ${p.loc})`;
+        const label = p.header ? `${p.loc} · ${p.header}` : p.kind === 'gpio' ? `pin ${p.loc}` : `${p.label} (pin ${p.loc})`;
         sel.add(new Option(other && other.id !== s.id ? `${label} · ${other.label}` : label, p.loc));
       }
       sel.value = pa?.loc ?? '';

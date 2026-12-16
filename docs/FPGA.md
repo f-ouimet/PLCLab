@@ -10,14 +10,14 @@ configured with, and give you a complete project for a real board.
 | Board | FPGA | Clock | On-board I/O | Toolchain |
 |---|---|---|---|---|
 | Sipeed Tang Nano 9K | Gowin GW1NR-9 (QN88) | 27 MHz | 6 LEDs, 2 buttons, 2 headers | Yosys, nextpnr-himbaechel, [Apicula](https://github.com/YosysHQ/apicula), openFPGALoader |
-| Lattice iCE40-HX8K Breakout | iCE40HX8K (CT256) | 12 MHz | 8 LEDs, headers | Yosys, nextpnr-ice40, [IceStorm](https://github.com/YosysHQ/icestorm) |
+| Lattice iCE40-HX8K Breakout | iCE40HX8K (CT256) | 12 MHz | 8 LEDs, 4 headers (J1 to J4) | Yosys, nextpnr-ice40, [IceStorm](https://github.com/YosysHQ/icestorm) |
 
 The easiest way to get every tool is the [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build).
 
 Pin data comes from the [LiteX board file](https://github.com/litex-hub/litex-boards/blob/master/litex_boards/platforms/sipeed_tang_nano_9k.py)
 and [Apicula's example](https://github.com/YosysHQ/apicula/blob/master/examples/tangnano9k.cst) for the Tang Nano 9K,
-and from [IceStorm's example](https://github.com/YosysHQ/icestorm/blob/master/examples/hx8kboard/hx8kboard.pcf) and chip
-database for the iCE40. The Tang Nano's LEDs and buttons are marked active low by default; untick **Active low** if
+and from [IceStorm's example](https://github.com/YosysHQ/icestorm/blob/master/examples/hx8kboard/hx8kboard.pcf) and
+Amaranth's board file for the iCE40. The Tang Nano's LEDs and buttons are marked active low by default; untick **Active low** if
 yours behave the other way round.
 
 ## Using it
@@ -31,8 +31,10 @@ yours behave the other way round.
 4. Press **Download project (.zip)**, unzip it, run `make`, then `make load` (Tang Nano) or
    `make flash` (iCE40).
 
-On the iCE40-HX8K Breakout there are no user buttons, so the dialog shows the FPGA's ball grid:
-pick a free ball and find it on the header with the board's user guide.
+On the iCE40-HX8K Breakout there are no user buttons, so wire inputs to the J1 to J4 headers. The
+drawing shows each header pin with the FPGA ball name the board prints next to it (header contents
+from [Amaranth's board file](https://github.com/amaranth-lang/amaranth-boards/blob/main/amaranth_boards/ice40_hx8k_b_evn.py)).
+Red pins are already used by the board (clock, USB serial, LEDs). Square pins are power or ground.
 
 ## How the hardware works
 

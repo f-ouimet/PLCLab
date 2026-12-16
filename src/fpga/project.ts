@@ -49,6 +49,7 @@ export function signalsOf(core: VerilogResult): Signal[] {
 
 /** Can this pin carry a signal in that direction? */
 export function pinAccepts(pin: BoardPin, dir: 'input' | 'output'): boolean {
+  if (pin.reserved) return false;
   if (pin.kind === 'gpio') return true;
   return dir === 'input' ? pin.kind === 'button' : pin.kind === 'led';
 }
@@ -74,12 +75,14 @@ export function autoAssign(board: Board, signals: Signal[]): Assignment {
 /** Problems that would stop the build: unknown pins, pins used twice, wrong direction. */
 export function checkAssignment(board: Board, signals: Signal[], a: Assignment): string[] {
   const pins = new Map(allPins(board).map((p) => [p.loc, p]));
+  const reserved = new Map(board.pins.filter((p) => p.reserved).map((p) => [p.loc, p.reserved!]));
   const errors: string[] = [];
   const seen = new Map<string, string>();
   for (const s of signals) {
     const pa = a[s.id];
     if (!pa) continue;
     const pin = pins.get(pa.loc);
+    if (!pin && reserved.has(pa.loc)) { errors.push(`${s.label}: pin ${pa.loc} is already used on the board (${reserved.get(pa.loc)})`); continue; }
     if (!pin) { errors.push(`${s.label}: pin ${pa.loc} does not exist on the ${board.name}`); continue; }
     if (!pinAccepts(pin, s.dir)) errors.push(`${s.label} is an ${s.dir} but ${pin.label} is ${pin.kind === 'led' ? 'an LED' : 'a button'}`);
     const other = seen.get(pa.loc);
@@ -108,7 +111,7 @@ export function buildProject(program: Program, board: Board, assignment: Assignm
     .map((s) => {
       const pa = assignment[s.id];
       const p = pins.get(pa.loc)!;
-      return `| ${s.label} | ${s.dir} | ${p.kind === 'gpio' ? `pin ${pa.loc}` : `${p.label} (pin ${pa.loc})`} | ${pa.invert ? 'active low' : 'active high'}${s.dir === 'input' && pa.pullUp ? ', pull-up' : ''} |`;
+      return `| ${s.label} | ${s.dir} | ${p.header ? `ball ${pa.loc}, ${p.header}` : p.kind === 'gpio' ? `pin ${pa.loc}` : `${p.label} (pin ${pa.loc})`} | ${pa.invert ? 'active low' : 'active high'}${s.dir === 'input' && pa.pullUp ? ', pull-up' : ''} |`;
     })
     .join('\n');
 

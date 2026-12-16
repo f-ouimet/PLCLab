@@ -202,8 +202,6 @@ dialog.fpga::backdrop { background: rgba(0, 0, 0, 0.6); }
 .board-svg .sig-label { font-size: 11px; font-weight: 700; text-anchor: middle; pointer-events: none; }
 .board-svg .sig-label.input { fill: #7fd1ff; }
 .board-svg .sig-label.output { fill: #ffd27f; }
-.board-svg .ball { fill: #333; }
-.board-svg .ball.reserved { fill: #6b2b2b; }
 .fpga-signals tr.armed td { background: #23405f; }
 .fpga-signals tr.special .name { font-style: italic; }
 .fpga-signals .name { cursor: pointer; }
@@ -214,8 +212,17 @@ dialog.fpga::backdrop { background: rgba(0, 0, 0, 0.6); }
 .fpga-code { margin: 0.4rem 0 0; max-height: 28vh; overflow: auto; background: #11141a; border: 1px solid var(--border); border-radius: 4px; padding: 0.5rem; font-family: var(--mono); font-size: 0.8rem; }
 @media (max-width: 900px) { .fpga-body { grid-template-columns: 1fr; } }
 .board-svg .sig-label.angled { text-anchor: start; }
-.board-svg .grid-title { fill: var(--muted); font-size: 12px; text-anchor: middle; }
 .board-svg .pin.gpio.used circle { fill: var(--accent); }
-.board-svg .legend { fill: var(--muted); font-size: 11px; }
-.board-svg .legend-io { fill: #c9a94a; }
 .toolbar button { white-space: nowrap; flex-shrink: 0; }
+.board-svg .header { fill: #111; stroke: #333; }
+.board-svg .header-name { fill: #e6e9ee; font-size: 12px; font-weight: 700; text-anchor: middle; }
+.board-svg .ball-name { fill: #2a2000; font-size: 7px; font-weight: 700; text-anchor: middle; pointer-events: none; }
+.board-svg .pin.used .ball-name { fill: #fff; }
+.board-svg .pin.reserved circle { fill: #6b2b2b; stroke: #8a3a3a; }
+.board-svg .pin.reserved .ball-name { fill: #e8b4b4; }
+.board-svg .pin.reserved { cursor: help; }
+.board-svg .leader { stroke-width: 1.2; fill: none; }
+.board-svg .leader.input { stroke: #7fd1ff; }
+.board-svg .leader.output { stroke: #ffd27f; }
+.board-svg .sig-label.end { text-anchor: end; }
+.board-svg .power-pin { fill: #555; stroke: #777; }
