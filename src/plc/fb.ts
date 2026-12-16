@@ -140,8 +140,51 @@ function makeEdge(type: 'R_TRIG' | 'F_TRIG'): FbInstance {
   };
 }
 
+/**
+ * PID controller (positional form, PI-D with derivative on the measurement).
+ *
+ *   EN      run the controller; when FALSE, OUT = 0 and the integral resets
+ *   SP, PV  setpoint and process value
+ *   KP      proportional gain;  TI integral time (ms, 0 = off);  TD derivative time (ms)
+ *   OUT_MIN, OUT_MAX  output limits (default 0..100), also used for anti-windup
+ *   OUT     controller output;  ERR = SP - PV;  Q = EN (so ladder power passes through)
+ */
+export function makePID(): FbInstance {
+  let integral = 0;
+  let lastT: number | null = null;
+  let lastPv = 0;
+  const b = timerBase('PID', {
+    EN: false, SP: 0, PV: 0, KP: 1, TI: 0, TD: 0, OUT_MIN: 0, OUT_MAX: 100, OUT: 0, ERR: 0, Q: false,
+  });
+  return {
+    ...b,
+    execute(now) {
+      const p = b.pins;
+      const lo = Number(p.OUT_MIN), hi = Number(p.OUT_MAX);
+      const pv = Number(p.PV);
+      const err = Number(p.SP) - pv;
+      p.ERR = err;
+      p.Q = Boolean(p.EN);
+      if (!p.EN) {
+        integral = 0;
+        lastT = null;
+        p.OUT = 0;
+        return;
+      }
+      const dt = lastT === null ? 0 : (now - lastT) / 1000;
+      const kp = Number(p.KP), ti = Number(p.TI) / 1000, td = Number(p.TD) / 1000;
+      if (ti > 0 && dt > 0) integral = Math.min(hi, Math.max(lo, integral + (kp * err * dt) / ti));
+      const d = dt > 0 && td > 0 ? (-kp * td * (pv - lastPv)) / dt : 0;
+      p.OUT = Math.min(hi, Math.max(lo, kp * err + integral + d));
+      lastT = now;
+      lastPv = pv;
+    },
+  };
+}
+
 export function createFb(type: FbType): FbInstance {
   switch (type) {
+    case 'PID': return makePID();
     case 'TON': return makeTON();
     case 'TOF': return makeTOF();
     case 'TP': return makeTP();

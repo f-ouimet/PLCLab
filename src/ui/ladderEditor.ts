@@ -31,6 +31,7 @@ const PALETTE: { item: PaletteItem; label: string; title: string }[] = [
   { item: { kind: 'box', fb: 'TP' }, label: 'TP', title: 'Pulse timer' },
   { item: { kind: 'box', fb: 'CTU' }, label: 'CTU', title: 'Up counter' },
   { item: { kind: 'box', fb: 'CTD' }, label: 'CTD', title: 'Down counter' },
+  { item: { kind: 'box', fb: 'PID' }, label: 'PID', title: 'PID controller: drives OUT so PV follows SP' },
   { item: { kind: 'coil', coil: 'OUT' }, label: '-( )-', title: 'Output coil: tag = rung power' },
   { item: { kind: 'coil', coil: 'NEG' }, label: '-(/)-', title: 'Negated coil: tag = NOT rung power' },
   { item: { kind: 'coil', coil: 'SET' }, label: '-(S)-', title: 'Set coil: latches the tag TRUE' },
@@ -203,7 +204,7 @@ export class LadderEditor {
   }
 
   private newInstanceName(fb: FbType): string {
-    const prefix = fb.startsWith('CT') ? 'C' : 'T';
+    const prefix = fb === 'PID' ? 'PID' : fb.startsWith('CT') ? 'C' : 'T';
     const used = new Set<string>();
     const walk = (net: Network) => {
       for (const el of net) {
@@ -252,8 +253,11 @@ export class LadderEditor {
       if (item.kind === 'contact') el = { kind: 'contact', id: this.newId('c'), contact: item.contact, tag: this.opts.readableTags()[0] ?? '' };
       else if (item.kind === 'parallel') el = { kind: 'parallel', id: this.newId('p'), branches: [[], []] };
       else {
-        const params: Record<string, { value: Value } | { tag: string }> = item.fb.startsWith('CT') ? { PV: { value: 3 } } : { PT: { value: 1000 } };
+        const params: Record<string, { value: Value } | { tag: string }> =
+          item.fb === 'PID' ? { SP: { value: 50 }, PV: { value: 0 }, KP: { value: 1 }, TI: { value: 10000 } }
+          : item.fb.startsWith('CT') ? { PV: { value: 3 } } : { PT: { value: 1000 } };
         el = { kind: 'box', id: this.newId('b'), fb: item.fb, instance: this.newInstanceName(item.fb), params };
+        if (item.fb === 'PID') el.outputs = { OUT: '' };
       }
       slot.net.splice(slot.index, 0, el);
       this.selected = el.id;
@@ -418,7 +422,16 @@ export class LadderEditor {
       t1.textContent = el.fb;
       const t2 = svg('text', { x: cxm, y: y + 4, class: 'tag', 'text-anchor': 'middle' }, eg);
       t2.textContent = el.instance;
-      const param = el.params.PT ?? el.params.PV;
+      const param = el.fb === 'PID' ? undefined : el.params.PT ?? el.params.PV;
+      if (el.fb === 'PID') {
+        const t3 = svg('text', { x: cxm, y: y + 18, class: 'param', 'text-anchor': 'middle' }, eg);
+        const sp = el.params.SP && 'value' in el.params.SP ? el.params.SP.value : '?';
+        t3.textContent = `SP ${sp}`;
+        if (this.running) {
+          const out = this.power(`${el.instance}.OUT`);
+          if (out !== undefined) t3.textContent = `SP ${sp} → ${Math.round(Number(out))}%`;
+        }
+      }
       if (param) {
         const t3 = svg('text', { x: cxm, y: y + 18, class: 'param', 'text-anchor': 'middle' }, eg);
         const v = 'value' in param ? param.value : param.tag;
@@ -527,7 +540,32 @@ export class LadderEditor {
         row('Tag', select(this.opts.readableTags(), el.tag, (v) => (el.tag = v)));
       } else if (el.kind === 'box') {
         row('Instance', text(el.instance, (v) => /^[A-Za-z_]\w*$/.test(v) && ((el.instance = v), true)));
-        if (el.fb === 'TON' || el.fb === 'TOF' || el.fb === 'TP') {
+        if (el.fb === 'PID') {
+          const numParam = (pin: string, labelText: string) => {
+            const cur = el.params[pin] && 'value' in el.params[pin] ? String((el.params[pin] as { value: Value }).value) : '';
+            row(labelText, text(cur, (v) => {
+              if (!/^-?\d+(\.\d+)?$/.test(v)) return false;
+              el.params[pin] = { value: Number(v) };
+              return true;
+            }));
+          };
+          const timeParam = (pin: string, labelText: string) => {
+            const cur = el.params[pin] && 'value' in el.params[pin] ? fmtTime(Number((el.params[pin] as { value: Value }).value)) : '0s';
+            row(labelText, text(cur, (v) => {
+              const ms = v === '0' ? 0 : parseDuration(v.replace(/^t(ime)?#/i, ''));
+              if (ms === null) return false;
+              el.params[pin] = { value: ms };
+              return true;
+            }));
+          };
+          numParam('SP', 'Setpoint (SP)');
+          const pvTag = el.params.PV && 'tag' in el.params.PV ? el.params.PV.tag : '';
+          row('Measured (PV)', select(this.opts.readableTags(), pvTag, (v) => (el.params.PV = { tag: v })));
+          numParam('KP', 'Gain (KP)');
+          timeParam('TI', 'Integral (TI)');
+          timeParam('TD', 'Derivative (TD)');
+          row('OUT →', select(this.opts.writableTags(), el.outputs?.OUT ?? '', (v) => (el.outputs = { ...el.outputs, OUT: v })));
+        } else if (el.fb === 'TON' || el.fb === 'TOF' || el.fb === 'TP') {
           const cur = el.params.PT && 'value' in el.params.PT ? fmtTime(Number(el.params.PT.value)) : '1s';
           row('Time (PT)', text(cur, (v) => {
             const ms = parseDuration(v.replace(/^t(ime)?#/i, ''));

@@ -131,7 +131,8 @@ export function createTankView(container: HTMLElement, tank: TankModel): Machine
       outStream.visible = tank.drainFlow > 0.5;
       outStream.scale.x = outStream.scale.z = 0.4 + tank.drainFlow / 60;
 
-      valveColor(fillValve, tank.fillOn);
+      (fillValve.material as THREE.MeshStandardMaterial).color.set(0x555555).lerp(new THREE.Color(0x2ecc71), tank.fillOn ? 1 : Math.min(1, Math.max(0, tank.fillPos / 100)));
+      inStream.scale.x = inStream.scale.z = 0.3 + 0.7 * tank.inletFraction;
       valveColor(drainValve, tank.drainOn);
       for (const s of switches) {
         (s.mesh.material as THREE.MeshStandardMaterial).emissiveIntensity = tank.level >= s.at ? 1.5 : 0;

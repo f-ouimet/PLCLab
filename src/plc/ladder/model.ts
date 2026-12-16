@@ -32,6 +32,8 @@ export interface BoxEl {
   fb: FbType;
   instance: string;
   params: Record<string, Operand>;
+  /** Box output pins copied to tags after the call, e.g. { OUT: 'FillValvePos' }. */
+  outputs?: Record<string, string>;
 }
 
 export interface ParallelEl {
@@ -62,5 +64,5 @@ export interface LadderProgram {
 
 /** Which box pin is driven by rung power. */
 export const BOX_POWER_PIN: Record<FbType, string> = {
-  TON: 'IN', TOF: 'IN', TP: 'IN', CTU: 'CU', CTD: 'CD', R_TRIG: 'CLK', F_TRIG: 'CLK',
+  TON: 'IN', TOF: 'IN', TP: 'IN', CTU: 'CU', CTD: 'CD', R_TRIG: 'CLK', F_TRIG: 'CLK', PID: 'EN',
 };

@@ -18,7 +18,7 @@ Built for self-study, for students, and as a portfolio piece.
 
 - **Scan cycle** with a process image: inputs are frozen at the start of each scan, outputs published at the end. Fixed 10 ms scans on a virtual clock, so timers are exact and repeatable. Stop (or a fault) turns every output off.
 - **One shared intermediate form** (`ir.ts`). Ladder (`ladder/compile.ts`) and Structured Text (`st/parser.ts`) both compile to it; adding another IEC 61131-3 language means writing one more compiler.
-- **Function blocks**: TON, TOF, TP, CTU, CTD, R_TRIG, F_TRIG.
+- **Function blocks**: TON, TOF, TP, CTU, CTD, R_TRIG, F_TRIG, and **PID** (`EN, SP, PV, KP, TI, TD, OUT_MIN, OUT_MAX` → `OUT, ERR`).
 - **Ladder**: NO / NC / rising (P) / falling (N) contacts, series and parallel branches, timer/counter boxes, OUT / NEG / SET / RESET coils. Every element's power state is recorded so the editor can show live power flow.
 - **Structured Text** subset: `VAR ... END_VAR`, `:=`, `IF / ELSIF / ELSE / END_IF`, FB calls like `T1(IN := Start, PT := T#2s);`, `T1.Q`, `NOT AND & OR XOR`, comparisons, `+ - * / MOD`, `T#1m30s` literals, `(* *)` and `//` comments. Names are case-insensitive. Errors give line and column.
 
@@ -71,12 +71,13 @@ Set **PLC → External (Modbus)** and run the bridge (`npm run start:bridge`) to
 | `Start`, `Stop` | IN | Panel buttons |
 | `LevelLow`, `LevelHigh` | IN | Level switches at 20 % and 80 % |
 | `Level` | IN (INT) | Level transmitter, 0–100 % |
-| `FillValve` | OUT | Inlet, 50 L/s into a 1000 L tank |
+| `FillValve` | OUT | Inlet fully open, 50 L/s into a 1000 L tank |
+| `FillValvePos` | OUT (INT) | Inlet position 0–100 %, for PID control |
 | `DrainValve` | OUT | Drain, flow falls with level |
 | `Mixer` | OUT | Mixer motor; running it below 20 % counts as dry mixing |
 | `LampGreen`, `LampRed` | OUT | Stack light |
 
-A small tap is always open, so the level drifts down on its own. Examples: level control in ladder and ST, a fill/mix/drain batch sequence, and an overflow exercise to fix.
+A small tap is always open, so the level drifts down on its own. Examples: level control in ladder and ST, **PID level control** (ladder PID box and ST), a fill/mix/drain batch sequence, and an overflow exercise to fix. The *Extra demand* fault adds a 15 L/s disturbance for tuning practice.
 
 ## Running locally
 

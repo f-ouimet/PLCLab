@@ -46,4 +46,22 @@ export const TANK_CHALLENGES: Challenge<TankModel>[] = [
       return running(t < 20 ? 'Filling… (nothing is coming in)' : 'Waiting for the alarm…');
     },
   },
+  {
+    id: 'tank-pid',
+    title: '4. PID: hold 60 %',
+    task: 'Use the adjustable valve FillValvePos (not FillValve) to hold the level at 60 %. From 40 s on it must stay between 57 % and 63 %, even when extra demand kicks in at 60 s. Startup overshoot must stay under 75 %.',
+    hint: 'A PID block: SP := 60, PV := Level, OUT → FillValvePos. Start with KP = 10 and TI = 15 s, then tune.',
+    check(m, t, memo) {
+      pressBetween(m, t, 'Start', 0.5, 0.7);
+      if (t > 60) m.activeFaults.add('demand');
+      const lvl = m.level * 100;
+      memo.max = Math.max(Number(memo.max ?? 0), lvl);
+      if (m.fillOn) return fail('FillValve was used. This one is about the proportional valve, FillValvePos.');
+      if (m.stats.spilled > 0) return fail('The tank overflowed.');
+      if (lvl > 75) return fail(`Overshoot to ${lvl.toFixed(1)} %. Lower KP or lengthen TI.`);
+      if (t > 40 && (lvl < 57 || lvl > 63)) return fail(`Level drifted to ${lvl.toFixed(1)} % at ${Math.round(t)} s (band is 57–63 %).`);
+      if (t > 120) return pass(`Held 60 % within ±3 %, peak ${Number(memo.max).toFixed(1)} %.`);
+      return running(`Level ${lvl.toFixed(1)} %${t > 60 ? ' · extra demand on' : ''}`);
+    },
+  },
 ];

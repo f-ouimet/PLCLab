@@ -44,6 +44,7 @@ Each machine's I/O is numbered in the order shown in the app. Addresses start at
 |---|---|---|---|
 | BOOL inputs (buttons, sensors) | Discrete inputs 0, 1, 2… | `%IX100.0`, `%IX100.1`… | `[PLCLab]DI1`, `DI2`… |
 | INT inputs (e.g. tank `Level`) | Input registers 0, 1… | `%IW100`, `%IW101`… | `[PLCLab]IR1`… |
+| INT outputs (e.g. tank `FillValvePos`) | Holding registers 0, 1… | `%QW100`, `%QW101`… | `[PLCLab]HR1`… |
 | BOOL outputs (motors, valves, lamps) | Coils 0, 1, 2… | `%QX100.0`, `%QX100.1`… | `[PLCLab]C1`, `C2`… |
 | HMI Start / Stop buttons | Coils 100, 101 | (not mapped) | `[PLCLab]C101`, `C102` |
 
@@ -78,6 +79,7 @@ Writing 1 to the HMI coils acts like holding the panel's Start / Stop button, so
 | Mixer | Coil 2 | %QX100.2 | C3 |
 | LampGreen | Coil 3 | %QX100.3 | C4 |
 | LampRed | Coil 4 | %QX100.4 | C5 |
+| FillValvePos (0–100) | HR 0 | %QW100 | HR1 |
 
 ## 3. OpenPLC
 
@@ -89,7 +91,8 @@ OpenPLC Runtime reads remote I/O through **Slave Devices** ([OpenPLC docs](https
    - Discrete Inputs: size = number of BOOL inputs (sorter **6**, tank **4**)
    - Coils: size = number of BOOL outputs (sorter **4**, tank **5**)
    - Input Registers: sorter **0**, tank **1**
-   - Holding Registers (read and write): **0**
+   - Holding Registers - Read: **0**
+   - Holding Registers - Write: sorter **0**, tank **1** (FillValvePos)
 4. Save, then upload and start a program that uses the addresses above, for example the sorter in Structured Text:
 
 ```st
