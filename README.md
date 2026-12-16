@@ -102,3 +102,7 @@ bridge/           the bridge program: Modbus TCP server + web server (Node.js)
 docs/             guides (external PLC setup)
 tests/            Vitest unit tests
 ```
+
+## License
+
+[MIT](LICENSE)
