@@ -7,9 +7,28 @@ Built for self-study, for students, and as a portfolio piece.
 ## Roadmap
 
 1. **Project setup** (done): TypeScript + Vite web app, Three.js 3D view, tests, CI and GitHub Pages deploy.
-2. **PLC engine**: scan cycle (read inputs → execute → write outputs), contacts, coils, timers, counters. Ladder and ST compile to one shared intermediate form.
+2. **PLC engine** (done): scan cycle (read inputs → execute → write outputs), contacts, coils, timers, counters. Ladder and ST compile to one shared intermediate form.
 3. **3D station**: conveyor, box spawner, photo-eye, pusher, Start/Stop buttons, stack light, all wired to PLC I/O.
 4. **Editors**: drag-and-drop ladder editor with live power flow, Structured Text editor, example programs.
+
+## The PLC engine
+
+`src/plc/` is a small, self-contained PLC:
+
+- **Scan cycle** with a process image: inputs are frozen at the start of each scan, outputs published at the end. Fixed 10 ms scans on a virtual clock, so timers are exact and repeatable. Stop (or a fault) turns every output off.
+- **One shared intermediate form** (`ir.ts`). Ladder (`ladder/compile.ts`) and Structured Text (`st/parser.ts`) both compile to it; adding another IEC 61131-3 language means writing one more compiler.
+- **Function blocks**: TON, TOF, TP, CTU, CTD, R_TRIG, F_TRIG.
+- **Ladder**: NO / NC / rising (P) / falling (N) contacts, series and parallel branches, timer/counter boxes, OUT / NEG / SET / RESET coils. Every element's power state is recorded so the editor can show live power flow.
+- **Structured Text** subset: `VAR ... END_VAR`, `:=`, `IF / ELSIF / ELSE / END_IF`, FB calls like `T1(IN := Start, PT := T#2s);`, `T1.Q`, `NOT AND & OR XOR`, comparisons, `+ - * / MOD`, `T#1m30s` literals, `(* *)` and `//` comments. Names are case-insensitive. Errors give line and column.
+
+```st
+VAR
+  Delay : TON;
+END_VAR
+Motor := (Start OR Motor) AND NOT Stop;   (* seal-in starter *)
+Delay(IN := Sensor, PT := T#2s);
+Lamp := Delay.Q;
+```
 
 ## Running locally
 

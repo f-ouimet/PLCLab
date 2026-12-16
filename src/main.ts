@@ -1,5 +1,5 @@
 import './style.css';
-import { PlcRuntime } from './plc/runtime';
+import { PlcRuntime } from './plc';
 import { createScene } from './scene/scene';
 
 const runtime = new PlcRuntime();
@@ -15,7 +15,16 @@ runtime.onStateChange((s) => {
   const running = s === 'RUNNING';
   runBtn.disabled = running;
   stopBtn.disabled = !running;
-  status.textContent = s;
+  status.textContent = s === 'FAULT' ? `FAULT: ${runtime.lastError}` : s;
   status.classList.toggle('running', running);
   scene.setRunning(running);
 });
+
+// Drive the PLC scan cycle from the browser's frame clock.
+let last = performance.now();
+function frame(now: number): void {
+  runtime.tick(now - last);
+  last = now;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
