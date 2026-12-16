@@ -1,12 +1,12 @@
 /** Three.js rendering of the sorting station. All behaviour lives in model.ts. */
 import * as THREE from 'three';
-import { addControlPanel, block, createStage, frameMat, label, mat } from '../common';
+import { addControlPanel, block, createStage, frameMat, label, mat, type Stage } from '../common';
 import type { MachineView } from '../machine';
 import {
-  BELT_END, BELT_HALF_WIDTH, BELT_SPEED, BELT_START, BOX, PUSHER_HALF_WIDTH, PUSHER_X, SENSOR_X, type SorterModel,
+  BELT_END, BELT_HALF_WIDTH, BELT_SPEED, BELT_START, BOX, PUSHER_HALF_WIDTH, PUSHER_X, SENSOR_X, type Box, type SorterModel,
 } from './model';
 
-const BELT_Y = 0.84; // top surface of the belt
+export const BELT_Y = 0.84; // top surface of the belt
 
 /** Open-top bin made of a floor and four walls. */
 function bin(w: number, d: number, h: number, color: number): THREE.Group {
@@ -21,8 +21,16 @@ function bin(w: number, d: number, h: number, color: number): THREE.Group {
   return g;
 }
 
-export function createSorterView(container: HTMLElement, station: SorterModel): MachineView {
+export interface SorterViewOptions {
+  /** Customise a box mesh when it first appears (e.g. add a label). */
+  decorateBox?(mesh: THREE.Mesh, box: Box): void;
+  /** Add extra scenery; the returned function runs every frame before rendering. */
+  setup?(stage: Stage): (dt: number) => void;
+}
+
+export function createSorterView(container: HTMLElement, station: SorterModel, opts: SorterViewOptions = {}): MachineView {
   const stage = createStage(container, { pos: [1.5, 4.2, 6.5], target: [0.3, 0.6, 0] });
+  const extra = opts.setup?.(stage);
   const { scene } = stage;
 
   // ---- Conveyor ----
@@ -124,7 +132,8 @@ export function createSorterView(container: HTMLElement, station: SorterModel): 
         alive.add(b.id);
         let m = boxMeshes.get(b.id);
         if (!m) {
-          m = new THREE.Mesh(boxGeo, b.red ? boxMats.red : boxMats.tan);
+          m = new THREE.Mesh(boxGeo, b.red && !opts.decorateBox ? boxMats.red : boxMats.tan);
+          opts.decorateBox?.(m, b);
           boxMeshes.set(b.id, m);
           scene.add(m);
         }
@@ -136,6 +145,7 @@ export function createSorterView(container: HTMLElement, station: SorterModel): 
           boxMeshes.delete(id);
         }
       }
+      extra?.(dt);
       stage.render();
     },
     dispose: () => stage.dispose(),

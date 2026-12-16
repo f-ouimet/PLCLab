@@ -21,9 +21,17 @@ export type ChallengeStatus = { state: 'running'; message?: string } | { state: 
  * A task with an automatic check. The harness resets the machine, runs the user's
  * program, and calls `check` every frame with the simulated time since the start.
  */
+export type Difficulty = 'beginner' | 'intermediate' | 'advanced';
+export const DIFFICULTY_LABEL: Record<Difficulty, string> = {
+  beginner: '★ Beginner',
+  intermediate: '★★ Intermediate',
+  advanced: '★★★ Advanced',
+};
+
 export interface Challenge<M extends Machine = Machine> {
   id: string;
   title: string;
+  level: Difficulty;
   /** What the student has to make the program do. */
   task: string;
   hint?: string;

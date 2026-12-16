@@ -9,7 +9,7 @@
  * Coordinates: metres; x runs along the belt, z across it (pusher on the -z side).
  */
 import type { Value, VarDecl } from '../../plc';
-import type { FaultDef, Machine } from '../machine';
+import type { Challenge, Example, FaultDef, Machine } from '../machine';
 import { SORTER_CHALLENGES } from './challenges';
 import { SORTER_EXAMPLES } from './examples';
 import { createSorterView } from './view';
@@ -59,7 +59,10 @@ export type BoxState = 'belt' | 'pushed' | 'falling';
 
 export interface Box {
   id: number;
+  /** Must be rejected: a red box, or (vision line) a box with a label defect. */
   red: boolean;
+  /** Vision line only: 0 = good label, 1 = missing, 2 = skewed, 3 = damaged. */
+  defect?: number;
   x: number;
   z: number;
   /** Height above the belt surface; drops below 0 once off the belt. */
@@ -79,12 +82,12 @@ export interface StationCounts {
 }
 
 export class SorterModel implements Machine {
-  readonly id = 'sorter';
-  readonly name = 'Box sorter';
-  readonly io = STATION_IO;
-  readonly descriptions = IO_DESCRIPTIONS;
-  readonly examples = SORTER_EXAMPLES;
-  readonly challenges = SORTER_CHALLENGES;
+  readonly id: string = 'sorter';
+  readonly name: string = 'Box sorter';
+  readonly io: VarDecl[] = STATION_IO;
+  readonly descriptions: Record<string, string> = IO_DESCRIPTIONS;
+  readonly examples: Example[] = SORTER_EXAMPLES;
+  readonly challenges: Challenge[] = SORTER_CHALLENGES as Challenge[];
   readonly faults: FaultDef[] = [
     { id: 'jam', label: 'Conveyor jammed', description: 'The motor is commanded but the belt does not move' },
     { id: 'eye-on', label: 'Photo-eye stuck ON', description: 'Sensor reads TRUE even with no box' },
@@ -102,10 +105,12 @@ export class SorterModel implements Machine {
   startPressed = false;
   stopPressed = false;
   counts: StationCounts = { spawned: 0, good: 0, reject: 0, mistakes: 0 };
+  /** Every box that has landed in a bin, oldest first. */
+  log: { id: number; red: boolean; defect?: number; bin: 'good' | 'reject' }[] = [];
   private nextId = 1;
   private spawnTimer = 0;
 
-  constructor(private readonly random: () => number = Math.random) {}
+  constructor(protected readonly random: () => number = Math.random) {}
 
   /** True when the belt is actually moving (motor on and not jammed). */
   get beltMoving(): boolean {
@@ -114,6 +119,7 @@ export class SorterModel implements Machine {
 
   reset(): void {
     this.activeFaults.clear();
+    this.log = [];
     this.boxes = [];
     this.pusher = 0;
     this.counts = { spawned: 0, good: 0, reject: 0, mistakes: 0 };
@@ -197,6 +203,7 @@ export class SorterModel implements Machine {
     }
     const landed = this.boxes.filter((b) => b.state === 'falling' && b.y < -0.7);
     for (const b of landed) {
+      this.log.push({ id: b.id, red: b.red, defect: b.defect, bin: b.bin! });
       if (b.bin === 'good') this.counts.good++;
       else this.counts.reject++;
       if ((b.bin === 'good') === b.red) this.counts.mistakes++;
@@ -209,7 +216,7 @@ export class SorterModel implements Machine {
       const clear = !this.boxes.some((b) => b.state === 'belt' && b.x < SPAWN_X + BOX + 0.05);
       if (this.spawnTimer <= 0 && clear) {
         this.boxes.push({
-          id: this.nextId++, red: this.random() < RED_RATIO,
+          id: this.nextId++, ...this.newBoxKind(),
           x: SPAWN_X, z: 0, y: 0, vy: 0, state: 'belt', bin: null,
         });
         this.counts.spawned++;
@@ -221,6 +228,11 @@ export class SorterModel implements Machine {
   press(input: string, pressed: boolean): void {
     if (input === 'Start') this.startPressed = pressed;
     if (input === 'Stop') this.stopPressed = pressed;
+  }
+
+  /** What kind of box the feeder makes next. Overridden by the vision line. */
+  protected newBoxKind(): { red: boolean; defect?: number } {
+    return { red: this.random() < RED_RATIO };
   }
 
   summary(): string {

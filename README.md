@@ -18,7 +18,7 @@ Built for self-study, for students, and as a portfolio piece.
 
 - **Scan cycle** with a process image: inputs are frozen at the start of each scan, outputs published at the end. Fixed 10 ms scans on a virtual clock, so timers are exact and repeatable. Stop (or a fault) turns every output off.
 - **One shared intermediate form** (`ir.ts`). Ladder (`ladder/compile.ts`) and Structured Text (`st/parser.ts`) both compile to it; adding another IEC 61131-3 language means writing one more compiler.
-- **Function blocks**: TON, TOF, TP, CTU, CTD, R_TRIG, F_TRIG.
+- **Function blocks**: TON, TOF, TP, CTU, CTD, R_TRIG, F_TRIG, and **PID** (`EN, SP, PV, KP, TI, TD, OUT_MIN, OUT_MAX` → `OUT, ERR`).
 - **Ladder**: NO / NC / rising (P) / falling (N) contacts, series and parallel branches, timer/counter boxes, OUT / NEG / SET / RESET coils. Every element's power state is recorded so the editor can show live power flow.
 - **Structured Text** subset: `VAR ... END_VAR`, `:=`, `IF / ELSIF / ELSE / END_IF`, FB calls like `T1(IN := Start, PT := T#2s);`, `T1.Q`, `NOT AND & OR XOR`, comparisons, `+ - * / MOD`, `T#1m30s` literals, `(* *)` and `//` comments. Names are case-insensitive. Errors give line and column.
 
@@ -49,7 +49,7 @@ Add `?autostart` to the URL to run and press Start automatically.
 
 ## Challenges and faults
 
-Open **🏁 Challenges** above the editor, pick a task and press **Start challenge**. PLCLab resets the machine, runs your program, presses the panel buttons itself and tells you whether you passed. Some challenges inject a fault (a jammed belt, a stuck valve) that your program must detect. Completed challenges get a ✓.
+Open **🏁 Challenges** above the editor, pick a task and press **Start challenge**. Challenges are grouped by difficulty: ★ Beginner (start/stop, lamps, level band), ★★ Intermediate (sorting, batches, camera inspection) and ★★★ Advanced (fault detection, PID tuning, sensor plausibility, defect grading by result code, dirty-lens detection). PLCLab resets the machine, runs your program, presses the panel buttons itself and tells you whether you passed. Some challenges inject a fault (a jammed belt, a stuck valve) that your program must detect. Completed challenges get a ✓.
 
 The **⚠ Faults** menu in the 3D view lets you break things yourself: jam the conveyor, kill a sensor, seize the pusher, freeze the level transmitter…
 
@@ -71,12 +71,29 @@ Set **PLC → External (Modbus)** and run the bridge (`npm run start:bridge`) to
 | `Start`, `Stop` | IN | Panel buttons |
 | `LevelLow`, `LevelHigh` | IN | Level switches at 20 % and 80 % |
 | `Level` | IN (INT) | Level transmitter, 0–100 % |
-| `FillValve` | OUT | Inlet, 50 L/s into a 1000 L tank |
+| `FillValve` | OUT | Inlet fully open, 50 L/s into a 1000 L tank |
+| `FillValvePos` | OUT (INT) | Inlet position 0–100 %, for PID control |
 | `DrainValve` | OUT | Drain, flow falls with level |
 | `Mixer` | OUT | Mixer motor; running it below 20 % counts as dry mixing |
 | `LampGreen`, `LampRed` | OUT | Stack light |
 
-A small tap is always open, so the level drifts down on its own. Examples: level control in ladder and ST, a fill/mix/drain batch sequence, and an overflow exercise to fix.
+A small tap is always open, so the level drifts down on its own. Examples: level control in ladder and ST, **PID level control** (ladder PID box and ST), a fill/mix/drain batch sequence, and an overflow exercise to fix. The *Extra demand* fault adds a 15 L/s disturbance for tuning practice.
+
+## The vision inspection line
+
+A packaging line with a **smart camera** that checks each box's label (missing, skewed or damaged labels must be rejected). It works like a real vision sensor on discrete I/O:
+
+| Signal | Dir | Meaning |
+|---|---|---|
+| `CamPE` | IN | Photo-eye at the camera: a box is in view |
+| `CamTrigger` | OUT | Rising edge takes a picture |
+| `CamBusy` | IN | Camera is processing (~120 ms) |
+| `CamDone` | IN | Result valid, until the next trigger |
+| `CamPass` | IN | Label OK (valid with `CamDone`) |
+| `CamCode` | IN (INT) | 0 OK, 1 missing, 2 skewed, 3 damaged, 9 no part |
+| `Sensor`, `Pusher`, `PusherOut/In` | | Reject station, as on the sorter |
+
+The program has to trigger the camera, catch the result, and **remember it until the box reaches the pusher** (box tracking). Examples in ladder and ST; challenges: inspect 10 boxes, and a camera watchdog for when the camera goes offline.
 
 ## Running locally
 

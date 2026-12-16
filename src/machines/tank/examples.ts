@@ -89,9 +89,57 @@ FillValve := Running;
 LampGreen := Running;
 `;
 
+export const PID_ST = `(* PID level control: hold the tank at 60 % with the adjustable inlet valve.
+   Try other KP / TI values, and switch on the "Extra demand" fault to disturb it. *)
+VAR
+  Running : BOOL;
+  LevelCtrl : PID;
+END_VAR
+
+Running := (Start OR Running) AND NOT Stop;
+LevelCtrl(EN := Running, SP := 60, PV := Level, KP := 10, TI := T#15s);
+FillValvePos := LevelCtrl.OUT;
+LampGreen := Running;
+LampRed := NOT Running;
+`;
+
+const PID_LADDER: LadderProgram = {
+  rungs: [
+    {
+      id: 'r1',
+      comment: 'Start/Stop: M1 remembers that the system is running',
+      network: [
+        { kind: 'parallel', id: 'p1', branches: [
+          [{ kind: 'contact', id: 'c1', contact: 'NO', tag: 'Start' }],
+          [{ kind: 'contact', id: 'c2', contact: 'NO', tag: 'M1' }],
+        ] },
+        { kind: 'contact', id: 'c3', contact: 'NC', tag: 'Stop' },
+      ],
+      coils: [
+        { id: 'o1', coil: 'OUT', tag: 'M1' },
+        { id: 'o2', coil: 'OUT', tag: 'LampGreen' },
+        { id: 'o3', coil: 'NEG', tag: 'LampRed' },
+      ],
+    },
+    {
+      id: 'r2',
+      comment: 'PID holds Level at the 60 % setpoint by moving the inlet valve (OUT → FillValvePos)',
+      network: [
+        { kind: 'contact', id: 'c4', contact: 'NO', tag: 'M1' },
+        { kind: 'box', id: 'b1', fb: 'PID', instance: 'LevelCtrl',
+          params: { SP: { value: 60 }, PV: { tag: 'Level' }, KP: { value: 10 }, TI: { value: 15000 } },
+          outputs: { OUT: 'FillValvePos' } },
+      ],
+      coils: [],
+    },
+  ],
+};
+
 export const TANK_EXAMPLES: Example[] = [
   { name: 'Level control (ladder)', description: 'Fill between the low and high switches', lang: 'ladder', ladder: LEVEL_LADDER },
   { name: 'Level control (Structured Text)', description: 'Use the 0–100 % level reading', lang: 'st', st: LEVEL_ST },
+  { name: 'PID level control (ladder)', description: 'PID box drives the valve position', lang: 'ladder', ladder: PID_LADDER },
+  { name: 'PID level control (Structured Text)', description: 'Tune KP and TI', lang: 'st', st: PID_ST },
   { name: 'Batch mixer (Structured Text)', description: 'Fill, mix 5 s, drain, repeat', lang: 'st', st: BATCH_ST },
   { name: 'Overflow exercise (Structured Text)', description: 'Fix a program that spills', lang: 'st', st: OVERFLOW_EXERCISE },
   { name: 'Blank ladder', description: '', lang: 'ladder', ladder: { rungs: [{ id: 'r1', network: [], coils: [] }] } },

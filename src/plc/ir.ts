@@ -7,8 +7,8 @@
  */
 
 export type DataType = 'BOOL' | 'INT' | 'REAL' | 'TIME';
-export type FbType = 'TON' | 'TOF' | 'TP' | 'CTU' | 'CTD' | 'R_TRIG' | 'F_TRIG';
-export const FB_TYPES: readonly FbType[] = ['TON', 'TOF', 'TP', 'CTU', 'CTD', 'R_TRIG', 'F_TRIG'];
+export type FbType = 'TON' | 'TOF' | 'TP' | 'CTU' | 'CTD' | 'R_TRIG' | 'F_TRIG' | 'PID';
+export const FB_TYPES: readonly FbType[] = ['TON', 'TOF', 'TP', 'CTU', 'CTD', 'R_TRIG', 'F_TRIG', 'PID'];
 
 export type Value = boolean | number;
 

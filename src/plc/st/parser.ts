@@ -4,7 +4,7 @@
  * Supported:
  *   VAR ... END_VAR blocks (BOOL, INT, REAL, TIME and the standard FBs), with optional `:= initial`
  *   x := expr;          IF / ELSIF / ELSE / END_IF
- *   Fb(IN := a, PT := T#2s);     Fb.Q
+ *   Fb(IN := a, PT := T#2s);     Fb.Q     (TON TOF TP CTU CTD R_TRIG F_TRIG PID)
  *   NOT AND & OR XOR  = <> < <= > >=  + - * / MOD   TRUE FALSE   T#1s500ms
  *   (* block *) and // line comments
  */
@@ -27,6 +27,7 @@ const FB_PINS: Record<FbType, { inputs: string[]; outputs: string[] }> = {
   CTD: { inputs: ['CD', 'LD', 'PV'], outputs: ['Q', 'CV'] },
   R_TRIG: { inputs: ['CLK'], outputs: ['Q'] },
   F_TRIG: { inputs: ['CLK'], outputs: ['Q'] },
+  PID: { inputs: ['EN', 'SP', 'PV', 'KP', 'TI', 'TD', 'OUT_MIN', 'OUT_MAX'], outputs: ['OUT', 'ERR', 'Q'] },
 };
 
 export { StSyntaxError };

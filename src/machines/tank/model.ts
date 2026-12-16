@@ -12,6 +12,7 @@ export const CAPACITY = 1000; // litres
 export const FILL_RATE = 50; // L/s with the fill valve open
 export const DRAIN_RATE = 60; // L/s at full tank (falls with sqrt of level)
 export const TAP_RATE = 4; // L/s, always flowing while there's water
+export const DEMAND_RATE = 15; // L/s extra when the 'demand' fault is on
 export const LOW_SWITCH = 0.2; // fraction of height
 export const HIGH_SWITCH = 0.8;
 
@@ -24,6 +25,7 @@ export const TANK_IO: VarDecl[] = [
   { name: 'FillValve', type: 'BOOL', scope: 'output' },
   { name: 'DrainValve', type: 'BOOL', scope: 'output' },
   { name: 'Mixer', type: 'BOOL', scope: 'output' },
+  { name: 'FillValvePos', type: 'INT', scope: 'output' },
   { name: 'LampGreen', type: 'BOOL', scope: 'output' },
   { name: 'LampRed', type: 'BOOL', scope: 'output' },
 ];
@@ -34,7 +36,8 @@ export const TANK_DESCRIPTIONS: Record<string, string> = {
   LevelLow: 'Low level switch: water is above 20 %',
   LevelHigh: 'High level switch: water is above 80 %',
   Level: 'Level transmitter: 0–100 %',
-  FillValve: 'Inlet valve (fills 50 L/s)',
+  FillValve: 'Inlet valve, fully open (50 L/s)',
+  FillValvePos: 'Inlet valve position 0–100 % (for PID control)',
   DrainValve: 'Drain valve',
   Mixer: 'Mixer motor (must not run dry, below 20 %)',
   LampGreen: 'Green stack light',
@@ -52,6 +55,7 @@ export class TankModel implements Machine {
     { id: 'fill-stuck', label: 'Fill valve stuck closed', description: 'The valve is commanded open but no water flows' },
     { id: 'drain-stuck', label: 'Drain valve stuck open', description: 'Water drains even when the valve is commanded closed' },
     { id: 'low-dead', label: 'Low level switch dead', description: 'LevelLow always reads FALSE' },
+    { id: 'demand', label: 'Extra demand', description: 'Downstream draws an extra 15 L/s (a disturbance for PID)' },
     { id: 'level-frozen', label: 'Level transmitter frozen', description: 'Level keeps reporting the value it had when the fault started' },
   ];
   readonly activeFaults = new Set<string>();
@@ -60,6 +64,8 @@ export class TankModel implements Machine {
   /** Litres in the tank. */
   volume = 0;
   fillOn = false;
+  /** Commanded inlet position, 0..100 %. */
+  fillPos = 0;
   drainOn = false;
   mixerOn = false;
   lampGreen = false;
@@ -75,9 +81,15 @@ export class TankModel implements Machine {
     return this.volume / CAPACITY;
   }
 
-  /** Water actually flowing in / out (after faults). */
+  /** Inlet opening actually achieved, 0..1 (FillValve = fully open, else FillValvePos). */
+  get inletFraction(): number {
+    if (this.activeFaults.has('fill-stuck')) return 0;
+    return this.fillOn ? 1 : Math.min(1, Math.max(0, this.fillPos / 100));
+  }
+
+  /** Water actually flowing in (after faults). */
   get inflowing(): boolean {
-    return this.fillOn && !this.activeFaults.has('fill-stuck');
+    return this.inletFraction > 0;
   }
 
   get draining(): boolean {
@@ -105,6 +117,7 @@ export class TankModel implements Machine {
 
   writeOutputs(get: (name: string) => Value): void {
     this.fillOn = Boolean(get('FillValve'));
+    this.fillPos = Number(get('FillValvePos'));
     this.drainOn = Boolean(get('DrainValve'));
     this.mixerOn = Boolean(get('Mixer'));
     this.lampGreen = Boolean(get('LampGreen'));
@@ -128,7 +141,8 @@ export class TankModel implements Machine {
 
   step(dt: number): void {
     let v = this.volume;
-    if (this.inflowing) v += FILL_RATE * dt;
+    v += FILL_RATE * this.inletFraction * dt;
+    if (this.activeFaults.has('demand') && v > 0) v -= DEMAND_RATE * dt;
     v -= (this.drainFlow + (v > 0 ? TAP_RATE : 0)) * dt;
     if (v > CAPACITY) {
       this.stats.spilled += v - CAPACITY;

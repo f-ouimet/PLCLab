@@ -74,6 +74,13 @@ export function compileLadder(prog: LadderProgram, externals: VarDecl[] = [], de
           const args: Record<string, Expr> = { [BOX_POWER_PIN[el.fb]]: power };
           for (const [pin, o] of Object.entries(el.params)) args[pin.toUpperCase()] = operand(o, el.id);
           body.push({ k: 'call', fb: el.instance, args });
+          for (const [pin, tag] of Object.entries(el.outputs ?? {})) {
+            if (!tag) continue;
+            const v = vars.get(tag.toUpperCase());
+            if (!v) throw new LadderCompileError(`Unknown tag '${tag}'`, el.id);
+            if (v.scope === 'input') throw new LadderCompileError(`'${v.name}' is an input and cannot be written`, el.id);
+            body.push({ k: 'assign', target: v.name, e: { k: 'member', obj: el.instance, field: pin.toUpperCase() } });
+          }
           power = probe(el.id, { k: 'member', obj: el.instance, field: 'Q' });
           break;
         }

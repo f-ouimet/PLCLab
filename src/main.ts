@@ -3,7 +3,7 @@ import {
   compileLadder, compileSt, LadderCompileError, PlcRuntime, StSyntaxError, type LadderProgram, type Program, type Value,
 } from './plc';
 import { MACHINES, MEMORY_BITS, type Machine } from './machines';
-import type { MachineView } from './machines/machine';
+import { DIFFICULTY_LABEL, type MachineView } from './machines/machine';
 import { ChallengeRun } from './machines/challengeRunner';
 import { BridgeClient, defaultBridgeUrl, type BridgeStatus } from './bridge/client';
 import { buildIoMap, ignitionPath, modbusRef, openPlcAddress } from './bridge/ioMap';
@@ -203,7 +203,15 @@ function setMode(m: Mode): void {
 function renderChallenges(): void {
   const done = doneSet();
   const keep = chSel.value;
-  chSel.replaceChildren(...machine.challenges.map((c) => new Option(`${done.has(c.id) ? '✓ ' : ''}${c.title}`, c.id)));
+  chSel.replaceChildren();
+  for (const level of ['beginner', 'intermediate', 'advanced'] as const) {
+    const list = machine.challenges.filter((c) => c.level === level);
+    if (!list.length) continue;
+    const group = document.createElement('optgroup');
+    group.label = DIFFICULTY_LABEL[level];
+    for (const c of list) group.append(new Option(`${done.has(c.id) ? '✓ ' : ''}${c.title}`, c.id));
+    chSel.append(group);
+  }
   if (machine.challenges.some((c) => c.id === keep)) chSel.value = keep;
   chProgress.textContent = `${machine.challenges.filter((c) => done.has(c.id)).length} / ${machine.challenges.length} done`;
   showChallenge();
@@ -211,7 +219,7 @@ function renderChallenges(): void {
 
 function showChallenge(): void {
   const c = machine.challenges.find((x) => x.id === chSel.value);
-  chTask.textContent = c?.task ?? '';
+  chTask.textContent = c ? `${DIFFICULTY_LABEL[c.level]} · ${c.task}` : '';
   chHint.textContent = c?.hint ?? 'No hint for this one. You can do it!';
   chStatus.textContent = '';
   chStatus.className = 'challenge-status';
