@@ -124,7 +124,7 @@ export function createTankView(container: HTMLElement, tank: TankModel): Machine
       water.visible = tank.level > 0.002;
 
       const surface = BASE + tank.level * H;
-      inStream.visible = tank.fillOn;
+      inStream.visible = tank.inflowing;
       const top = BASE + H - 0.05;
       inStream.scale.y = Math.max(top - surface, 0.01);
       inStream.position.set(-0.2, (top + surface) / 2, 0);

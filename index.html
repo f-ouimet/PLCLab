@@ -22,6 +22,18 @@
     </header>
     <main class="layout">
       <section id="editor-panel" class="panel editor-panel">
+        <details class="challenge" id="challenge-box">
+          <summary>🏁 Challenges <span id="challenge-progress" class="muted"></span></summary>
+          <div class="challenge-body">
+            <select id="challenge-select"></select>
+            <p id="challenge-task" class="challenge-task"></p>
+            <details class="hint"><summary>Hint</summary><p id="challenge-hint"></p></details>
+            <div class="challenge-actions">
+              <button id="challenge-start" class="run">▶ Start challenge</button>
+              <span id="challenge-status" class="challenge-status"></span>
+            </div>
+          </div>
+        </details>
         <nav class="tabs">
           <button data-lang="ladder" class="tab">Ladder</button>
           <button data-lang="st" class="tab">Structured Text</button>
@@ -36,6 +48,10 @@
       </section>
       <section id="scene-panel" class="panel scene">
         <div id="hud" class="hud"></div>
+        <details class="faults" id="faults">
+          <summary>⚠ Faults</summary>
+          <div id="fault-list"></div>
+        </details>
         <div class="hint">Drag to orbit · scroll to zoom · click the START / STOP buttons on the panel</div>
       </section>
     </main>

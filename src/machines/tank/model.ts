@@ -3,7 +3,8 @@
  * A small tap at the bottom is always slightly open, so the level slowly drops by itself.
  */
 import type { Value, VarDecl } from '../../plc';
-import type { Machine } from '../machine';
+import type { FaultDef, Machine } from '../machine';
+import { TANK_CHALLENGES } from './challenges';
 import { TANK_EXAMPLES } from './examples';
 import { createTankView } from './view';
 
@@ -46,6 +47,15 @@ export class TankModel implements Machine {
   readonly io = TANK_IO;
   readonly descriptions = TANK_DESCRIPTIONS;
   readonly examples = TANK_EXAMPLES;
+  readonly challenges = TANK_CHALLENGES;
+  readonly faults: FaultDef[] = [
+    { id: 'fill-stuck', label: 'Fill valve stuck closed', description: 'The valve is commanded open but no water flows' },
+    { id: 'drain-stuck', label: 'Drain valve stuck open', description: 'Water drains even when the valve is commanded closed' },
+    { id: 'low-dead', label: 'Low level switch dead', description: 'LevelLow always reads FALSE' },
+    { id: 'level-frozen', label: 'Level transmitter frozen', description: 'Level keeps reporting the value it had when the fault started' },
+  ];
+  readonly activeFaults = new Set<string>();
+  private frozenLevel: number | null = null;
 
   /** Litres in the tank. */
   volume = 0;
@@ -65,7 +75,18 @@ export class TankModel implements Machine {
     return this.volume / CAPACITY;
   }
 
+  /** Water actually flowing in / out (after faults). */
+  get inflowing(): boolean {
+    return this.fillOn && !this.activeFaults.has('fill-stuck');
+  }
+
+  get draining(): boolean {
+    return this.drainOn || this.activeFaults.has('drain-stuck');
+  }
+
   reset(): void {
+    this.activeFaults.clear();
+    this.frozenLevel = null;
     this.volume = 0;
     this.mixerAngle = 0;
     this.stats = { batches: 0, spilled: 0, dryMixSeconds: 0 };
@@ -76,9 +97,9 @@ export class TankModel implements Machine {
     return {
       Start: this.startPressed,
       Stop: this.stopPressed,
-      LevelLow: this.level >= LOW_SWITCH,
+      LevelLow: this.level >= LOW_SWITCH && !this.activeFaults.has('low-dead'),
       LevelHigh: this.level >= HIGH_SWITCH,
-      Level: Math.round(this.level * 100),
+      Level: this.levelReading(),
     };
   }
 
@@ -90,14 +111,24 @@ export class TankModel implements Machine {
     this.lampRed = Boolean(get('LampRed'));
   }
 
+  private levelReading(): number {
+    const now = Math.round(this.level * 100);
+    if (!this.activeFaults.has('level-frozen')) {
+      this.frozenLevel = null;
+      return now;
+    }
+    this.frozenLevel ??= now;
+    return this.frozenLevel;
+  }
+
   /** Current outflow through the drain valve, L/s (for the view's water stream). */
   get drainFlow(): number {
-    return this.drainOn ? DRAIN_RATE * Math.sqrt(Math.max(this.level, 0)) : 0;
+    return this.draining ? DRAIN_RATE * Math.sqrt(Math.max(this.level, 0)) : 0;
   }
 
   step(dt: number): void {
     let v = this.volume;
-    if (this.fillOn) v += FILL_RATE * dt;
+    if (this.inflowing) v += FILL_RATE * dt;
     v -= (this.drainFlow + (v > 0 ? TAP_RATE : 0)) * dt;
     if (v > CAPACITY) {
       this.stats.spilled += v - CAPACITY;

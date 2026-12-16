@@ -135,3 +135,26 @@ input.invalid { border-color: var(--stop); }
   position: absolute; bottom: 0.5rem; left: 0; right: 0; text-align: center;
   color: var(--muted); font-size: 0.8rem; pointer-events: none;
 }
+
+/* ---- Challenges ---- */
+.challenge { border: 1px solid var(--border); border-radius: 4px; padding: 0.4rem 0.6rem; background: #1a2027; }
+.challenge summary { cursor: pointer; font-weight: 600; }
+.challenge-body { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.4rem; }
+.challenge-task { margin: 0; font-size: 0.9rem; }
+.challenge .hint summary { font-weight: 400; color: var(--muted); font-size: 0.85rem; }
+.challenge .hint p { margin: 0.3rem 0 0; font-size: 0.85rem; color: var(--muted); }
+.challenge-actions { display: flex; gap: 0.75rem; align-items: center; }
+.challenge-status { font-size: 0.9rem; }
+.challenge-status.pass { color: var(--power); font-weight: 600; }
+.challenge-status.fail { color: #ff8a80; font-weight: 600; }
+
+/* ---- Faults ---- */
+.faults {
+  position: absolute; top: 0.6rem; right: 0.6rem; background: rgba(17, 20, 26, 0.85);
+  padding: 0.4rem 0.7rem; border-radius: 4px; font-size: 0.85rem; max-width: 18rem;
+}
+.faults summary { cursor: pointer; color: #f1c40f; }
+.faults label { display: flex; gap: 0.4rem; align-items: flex-start; margin-top: 0.35rem; cursor: pointer; }
+.faults label span { display: flex; flex-direction: column; }
+.faults small { color: var(--muted); }
+.faults.active summary { color: #ff8a80; font-weight: 600; }

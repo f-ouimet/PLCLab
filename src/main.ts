@@ -4,6 +4,7 @@ import {
 } from './plc';
 import { MACHINES, MEMORY_BITS, type Machine } from './machines';
 import type { MachineView } from './machines/machine';
+import { ChallengeRun } from './machines/challengeRunner';
 import { LadderEditor } from './ui/ladderEditor';
 import { StEditor } from './ui/stEditor';
 
@@ -27,6 +28,17 @@ const exSel = $<HTMLSelectElement>('examples');
 const machineSel = $<HTMLSelectElement>('machine');
 const table = $<HTMLTableElement>('io-table');
 const dots = new Map<string, HTMLSpanElement>();
+const chSel = $<HTMLSelectElement>('challenge-select');
+const chTask = $<HTMLParagraphElement>('challenge-task');
+const chHint = $<HTMLParagraphElement>('challenge-hint');
+const chStart = $<HTMLButtonElement>('challenge-start');
+const chStatus = $<HTMLSpanElement>('challenge-status');
+const chProgress = $<HTMLSpanElement>('challenge-progress');
+const faultsBox = $<HTMLDetailsElement>('faults');
+const faultList = $<HTMLDivElement>('fault-list');
+let challengeRun: ChallengeRun | null = null;
+const DONE_KEY = 'plclab:v1:done';
+const doneSet = (): Set<string> => new Set(JSON.parse(localStorage.getItem(DONE_KEY) ?? '[]') as string[]);
 
 // ---------- Editors ----------
 const ioNames = (dir?: 'input' | 'output') => machine.io.filter((v) => !dir || v.scope === dir).map((v) => v.name);
@@ -104,6 +116,82 @@ function selectMachine(id: string): void {
     desc.className = 'desc';
     desc.textContent = machine.descriptions[v.name] ?? '';
   }
+
+  challengeRun = null;
+  renderChallenges();
+  renderFaults();
+}
+
+function renderChallenges(): void {
+  const done = doneSet();
+  const keep = chSel.value;
+  chSel.replaceChildren(...machine.challenges.map((c) => new Option(`${done.has(c.id) ? '✓ ' : ''}${c.title}`, c.id)));
+  if (machine.challenges.some((c) => c.id === keep)) chSel.value = keep;
+  chProgress.textContent = `${machine.challenges.filter((c) => done.has(c.id)).length} / ${machine.challenges.length} done`;
+  showChallenge();
+}
+
+function showChallenge(): void {
+  const c = machine.challenges.find((x) => x.id === chSel.value);
+  chTask.textContent = c?.task ?? '';
+  chHint.textContent = c?.hint ?? 'No hint for this one. You can do it!';
+  chStatus.textContent = '';
+  chStatus.className = 'challenge-status';
+}
+chSel.addEventListener('change', showChallenge);
+
+chStart.addEventListener('click', () => {
+  const c = machine.challenges.find((x) => x.id === chSel.value);
+  if (!c) return;
+  const prog = compile();
+  if (!prog) return;
+  hideError();
+  runtime.load(prog);
+  challengeRun = new ChallengeRun(machine, c); // resets the machine
+  renderFaults();
+  runtime.run();
+});
+
+function renderFaults(): void {
+  faultList.replaceChildren();
+  for (const f of machine.faults) {
+    const l = document.createElement('label');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = machine.activeFaults.has(f.id);
+    cb.disabled = !!challengeRun && !challengeRun.done;
+    cb.addEventListener('change', () => {
+      if (cb.checked) machine.activeFaults.add(f.id);
+      else machine.activeFaults.delete(f.id);
+      faultsBox.classList.toggle('active', machine.activeFaults.size > 0);
+    });
+    const text = document.createElement('span');
+    text.innerHTML = `${f.label}<small>${f.description}</small>`;
+    l.append(cb, text);
+    faultList.append(l);
+  }
+  faultsBox.classList.toggle('active', machine.activeFaults.size > 0);
+}
+
+function updateChallenge(dt: number): void {
+  if (!challengeRun || challengeRun.done) return;
+  const st = challengeRun.step(dt);
+  if (st.state === 'running') {
+    chStatus.textContent = `⏱ ${challengeRun.t.toFixed(0)} s  ${st.message ?? ''}`;
+    chStatus.className = 'challenge-status';
+    return;
+  }
+  chStatus.textContent = `${st.state === 'pass' ? '✅ Passed' : '❌ Failed'}: ${st.message}`;
+  chStatus.className = `challenge-status ${st.state}`;
+  if (st.state === 'pass') {
+    const done = doneSet();
+    done.add(challengeRun.challenge.id);
+    localStorage.setItem(DONE_KEY, JSON.stringify([...done]));
+    renderChallenges();
+    chStatus.textContent = `✅ Passed: ${st.message}`;
+    chStatus.className = 'challenge-status pass';
+  }
+  renderFaults();
 }
 
 exSel.addEventListener('change', () => {
@@ -149,7 +237,15 @@ runBtn.addEventListener('click', () => {
   runtime.load(prog);
   runtime.run();
 });
-stopBtn.addEventListener('click', () => runtime.stop());
+stopBtn.addEventListener('click', () => {
+  runtime.stop();
+  if (challengeRun && !challengeRun.done) {
+    challengeRun = null;
+    chStatus.textContent = 'Challenge cancelled.';
+    chStatus.className = 'challenge-status';
+    renderFaults();
+  }
+});
 
 const peek = (name: string) => {
   const dot = name.indexOf('.');
@@ -161,6 +257,7 @@ runtime.onStateChange((s) => {
   runBtn.disabled = running;
   stopBtn.disabled = !running;
   machineSel.disabled = running;
+  chStart.disabled = running;
   status.textContent = s;
   status.classList.toggle('running', running);
   status.classList.toggle('fault', s === 'FAULT');
@@ -175,6 +272,7 @@ let sinceRefresh = 0;
 function frame(now: number): void {
   const dt = Math.min((now - last) / 1000, 0.1);
   last = now;
+  if (runtime.runState === 'RUNNING') updateChallenge(dt);
   const inputs = machine.readInputs();
   for (const [k, v] of Object.entries(inputs)) runtime.setInput(k, v);
   runtime.tick(dt * 1000);

@@ -9,7 +9,8 @@
  * Coordinates: metres; x runs along the belt, z across it (pusher on the -z side).
  */
 import type { Value, VarDecl } from '../../plc';
-import type { Machine } from '../machine';
+import type { FaultDef, Machine } from '../machine';
+import { SORTER_CHALLENGES } from './challenges';
 import { SORTER_EXAMPLES } from './examples';
 import { createSorterView } from './view';
 
@@ -83,6 +84,14 @@ export class SorterModel implements Machine {
   readonly io = STATION_IO;
   readonly descriptions = IO_DESCRIPTIONS;
   readonly examples = SORTER_EXAMPLES;
+  readonly challenges = SORTER_CHALLENGES;
+  readonly faults: FaultDef[] = [
+    { id: 'jam', label: 'Conveyor jammed', description: 'The motor is commanded but the belt does not move' },
+    { id: 'eye-on', label: 'Photo-eye stuck ON', description: 'Sensor reads TRUE even with no box' },
+    { id: 'eye-dead', label: 'Photo-eye dead', description: 'Sensor and RedBox always read FALSE' },
+    { id: 'pusher-stuck', label: 'Pusher seized', description: 'The pusher valve opens but the pusher does not move' },
+  ];
+  readonly activeFaults = new Set<string>();
   boxes: Box[] = [];
   /** 0 = retracted, 1 = extended. */
   pusher = 0;
@@ -98,7 +107,13 @@ export class SorterModel implements Machine {
 
   constructor(private readonly random: () => number = Math.random) {}
 
+  /** True when the belt is actually moving (motor on and not jammed). */
+  get beltMoving(): boolean {
+    return this.conveyorOn && !this.activeFaults.has('jam');
+  }
+
   reset(): void {
+    this.activeFaults.clear();
     this.boxes = [];
     this.pusher = 0;
     this.counts = { spawned: 0, good: 0, reject: 0, mistakes: 0 };
@@ -119,11 +134,11 @@ export class SorterModel implements Machine {
 
   /** Sensor values for the PLC's input image. */
   readInputs(): Record<string, Value> {
-    const at = this.boxAtSensor();
+    const at = this.activeFaults.has('eye-dead') ? undefined : this.boxAtSensor();
     return {
       Start: this.startPressed,
       Stop: this.stopPressed,
-      Sensor: !!at,
+      Sensor: !!at || this.activeFaults.has('eye-on'),
       RedBox: !!at && at.red,
       PusherOut: this.pusher >= 0.999,
       PusherIn: this.pusher <= 0.001,
@@ -141,7 +156,7 @@ export class SorterModel implements Machine {
   step(dt: number, feederOn = true): void {
     // Pusher moves at constant speed towards its commanded end.
     const dir = this.pusherCmd ? 1 : -1;
-    this.pusher = Math.min(1, Math.max(0, this.pusher + (dir * dt) / PUSHER_TIME));
+    if (!this.activeFaults.has('pusher-stuck')) this.pusher = Math.min(1, Math.max(0, this.pusher + (dir * dt) / PUSHER_TIME));
     const face = this.pusherFace;
 
     // Pusher plate shoves any box it overlaps towards +z, holding it against the belt.
@@ -155,7 +170,7 @@ export class SorterModel implements Machine {
     }
 
     // Belt carries boxes that are on it, keeping a queue (no overlapping boxes).
-    if (this.conveyorOn) {
+    if (this.beltMoving) {
       const onBelt = this.boxes.filter((b) => b.state === 'belt').sort((a, b) => b.x - a.x);
       let aheadX = Infinity;
       for (const b of onBelt) {

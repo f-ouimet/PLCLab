@@ -106,7 +106,7 @@ export function createSorterView(container: HTMLElement, station: SorterModel): 
 
   return {
     update(dt: number) {
-      if (station.conveyorOn) beltTex.offset.x -= dt * BELT_SPEED * 4; // 4 stripes per metre
+      if (station.beltMoving) beltTex.offset.x -= dt * BELT_SPEED * 4; // 4 stripes per metre
 
       const face = station.pusherFace;
       plate.position.z = face - 0.02;
