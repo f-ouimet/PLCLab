@@ -79,6 +79,22 @@ Set **PLC → External (Modbus)** and run the bridge (`npm run start:bridge`) to
 
 A small tap is always open, so the level drifts down on its own. Examples: level control in ladder and ST, **PID level control** (ladder PID box and ST), a fill/mix/drain batch sequence, and an overflow exercise to fix. The *Extra demand* fault adds a 15 L/s disturbance for tuning practice.
 
+## The vision inspection line
+
+A packaging line with a **smart camera** that checks each box's label (missing, skewed or damaged labels must be rejected). It works like a real vision sensor on discrete I/O:
+
+| Signal | Dir | Meaning |
+|---|---|---|
+| `CamPE` | IN | Photo-eye at the camera: a box is in view |
+| `CamTrigger` | OUT | Rising edge takes a picture |
+| `CamBusy` | IN | Camera is processing (~120 ms) |
+| `CamDone` | IN | Result valid, until the next trigger |
+| `CamPass` | IN | Label OK (valid with `CamDone`) |
+| `CamCode` | IN (INT) | 0 OK, 1 missing, 2 skewed, 3 damaged, 9 no part |
+| `Sensor`, `Pusher`, `PusherOut/In` | | Reject station, as on the sorter |
+
+The program has to trigger the camera, catch the result, and **remember it until the box reaches the pusher** (box tracking). Examples in ladder and ST; challenges: inspect 10 boxes, and a camera watchdog for when the camera goes offline.
+
 ## Running locally
 
 Requires Node.js 22+.

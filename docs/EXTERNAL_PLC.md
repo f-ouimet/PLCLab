@@ -81,6 +81,8 @@ Writing 1 to the HMI coils acts like holding the panel's Start / Stop button, so
 | LampRed | Coil 4 | %QX100.4 | C5 |
 | FillValvePos (0–100) | HR 0 | %QW100 | HR1 |
 
+**Vision inspection**: the app's External panel lists every address. BOOL inputs are DI 0–8 (`%IX100.0`–`%IX101.0`), `CamCode` is IR 0 (`%IW100`), outputs are coils 0–4. For OpenPLC: Discrete Inputs **9**, Coils **5**, Input Registers **1**.
+
 ## 3. OpenPLC
 
 OpenPLC Runtime reads remote I/O through **Slave Devices** ([OpenPLC docs](https://openplcproject.github.io/runtime/modbus-slaves)).
