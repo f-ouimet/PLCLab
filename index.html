@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PLCLab</title>
+  </head>
+  <body>
+    <header class="toolbar">
+      <span class="brand">PLCLab</span>
+      <button id="run-btn" class="run">▶ Run</button>
+      <button id="stop-btn" class="stop" disabled>■ Stop</button>
+      <span id="status" class="status">STOPPED</span>
+    </header>
+    <main class="layout">
+      <section id="editor-panel" class="panel">
+        <h2>Program</h2>
+        <p class="placeholder">The ladder and Structured Text editors arrive in step 4.</p>
+      </section>
+      <section id="scene-panel" class="panel scene"></section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
