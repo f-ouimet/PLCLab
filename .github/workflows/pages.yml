@@ -16,10 +16,6 @@ concurrency:
 
 jobs:
   deploy:
-    # GitHub Pages must be switched on first (Settings > Pages > Source: GitHub Actions).
-    # Until then this job is skipped instead of failing. After switching Pages on, add the
-    # repository variable ENABLE_PAGES = true (Settings > Secrets and variables > Actions > Variables).
-    if: vars.ENABLE_PAGES == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
