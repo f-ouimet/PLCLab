@@ -140,7 +140,7 @@ export function createScene(container: HTMLElement, station: Station): SceneView
   const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1, 12), cylMat);
   rod.rotation.x = Math.PI / 2;
   scene.add(rod);
-  const plate = block(PUSHER_HALF_WIDTH * 2, BOX * 0.8, 0.04, mat(0xe0a030), PUSHER_X, BELT_Y + BOX / 2, 0);
+  const plate = block(PUSHER_HALF_WIDTH * 2, BOX * 0.8, 0.04, mat(0x3b7dd8, { metalness: 0.4 }), PUSHER_X, BELT_Y + BOX / 2, 0);
   plate.castShadow = true;
   scene.add(plate);
   scene.add(block(0.1, BELT_Y + BOX / 2, 0.1, frameMat, PUSHER_X, (BELT_Y + BOX / 2) / 2, bodyZ - 0.4));

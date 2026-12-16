@@ -9,7 +9,8 @@ Built for self-study, for students, and as a portfolio piece.
 1. **Project setup** (done): TypeScript + Vite web app, Three.js 3D view, tests, CI and GitHub Pages deploy.
 2. **PLC engine** (done): scan cycle (read inputs → execute → write outputs), contacts, coils, timers, counters. Ladder and ST compile to one shared intermediate form.
 3. **3D station** (done): conveyor, box feeder, photo-eye + colour sensor, pusher with limit switches, clickable Start/Stop buttons, stack light, good/reject bins with counters.
-4. **Editors**: drag-and-drop ladder editor with live power flow, Structured Text editor, example programs.
+4. **Editors** (done): drag-and-drop ladder editor with live power flow and timer/counter values, Structured Text editor with highlighting and error lines, example programs, autosave in the browser.
+5. **Water tank station** (next): a second scene for filling/level control.
 
 ## The PLC engine
 
@@ -45,6 +46,13 @@ Boxes arrive on a conveyor; about a third are red (defective). Your program shou
 | `LampGreen`, `LampRed` | OUT | Stack light |
 
 Add `?autostart` to the URL to run and press Start automatically.
+
+## Using the editors
+
+- **Ladder**: drag a part from the palette onto a **+** slot (or click a part, then click a slot). Contacts and boxes go on the rung; coils go in the right-hand column. Click an element to change its tag, timer time or counter preset; *Delete* removes it. `M1`–`M8` are spare memory bits.
+- **Structured Text**: type your program; press **Run** and any error is shown with its line highlighted.
+- **Run** compiles the program on the visible tab and starts the PLC. Editing is locked while running; in ladder view, energised wires and elements turn green.
+- Your programs are saved in the browser automatically. **Examples** loads ready-made programs and exercises.
 
 ## Running locally
 
