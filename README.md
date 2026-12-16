@@ -57,6 +57,10 @@ The **⚠ Faults** menu in the 3D view lets you break things yourself: jam the c
 
 Set **PLC → External (Modbus)** and run the bridge (`npm run start:bridge`) to drive the machines from OpenPLC, Ignition or any Modbus TCP master. Full setup: [docs/EXTERNAL_PLC.md](docs/EXTERNAL_PLC.md).
 
+## Run it on an FPGA
+
+Press **🔌 FPGA** to turn your program into real logic for a **Sipeed Tang Nano 9K** or a **Lattice iCE40-HX8K Breakout** board. Click a signal, click a pin on the board drawing, and download a ready-to-build project (Verilog, pin constraints, Makefile) for the free open-source FPGA tools. Tests check in a Verilog simulator that the hardware gives the same outputs as the browser PLC, scan for scan. Details: [docs/FPGA.md](docs/FPGA.md).
+
 ## Using the editors
 
 - **Ladder**: drag a part from the palette onto a **+** slot (or click a part, then click a slot). Contacts and boxes go on the rung; coils go in the right-hand column. Click an element to change its tag, timer time or counter preset; *Delete* removes it. `M1`–`M8` are spare memory bits.
