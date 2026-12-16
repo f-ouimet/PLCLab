@@ -6,6 +6,7 @@ import type { TankModel } from './model';
 export const TANK_CHALLENGES: Challenge<TankModel>[] = [
   {
     id: 'tank-level',
+    level: 'beginner',
     title: '1. Keep the level in band',
     task: 'After Start, fill the tank and then keep the level between 15 % and 95 % for 2 minutes. Never spill.',
     hint: 'Open FillValve below the low switch and keep it open until the high switch (hysteresis).',
@@ -20,6 +21,7 @@ export const TANK_CHALLENGES: Challenge<TankModel>[] = [
   },
   {
     id: 'tank-batch',
+    level: 'intermediate',
     title: '2. Three batches',
     task: 'Fill to the high switch, mix for at least 5 s, drain to empty. Do 3 batches in 4 minutes, no spills, never run the mixer below 20 %.',
     hint: 'Use a state number: 1 = fill, 2 = mix, 3 = drain. The Batch mixer example shows the pattern.',
@@ -34,6 +36,7 @@ export const TANK_CHALLENGES: Challenge<TankModel>[] = [
   },
   {
     id: 'tank-stuck',
+    level: 'advanced',
     title: '3. Stuck fill valve',
     task: 'The fill valve will be stuck closed. If filling takes more than 25 s without reaching the high switch, close FillValve and turn on the red lamp.',
     hint: 'Run a TON while FillValve is on and LevelHigh is off; when it finishes, latch an alarm.',
@@ -48,6 +51,7 @@ export const TANK_CHALLENGES: Challenge<TankModel>[] = [
   },
   {
     id: 'tank-pid',
+    level: 'advanced',
     title: '4. PID: hold 60 %',
     task: 'Use the adjustable valve FillValvePos (not FillValve) to hold the level at 60 %. From 40 s on it must stay between 57 % and 63 %, even when extra demand kicks in at 60 s. Startup overshoot must stay under 75 %.',
     hint: 'A PID block: SP := 60, PV := Level, OUT → FillValvePos. Start with KP = 10 and TI = 15 s, then tune.',
@@ -62,6 +66,25 @@ export const TANK_CHALLENGES: Challenge<TankModel>[] = [
       if (t > 40 && (lvl < 57 || lvl > 63)) return fail(`Level drifted to ${lvl.toFixed(1)} % at ${Math.round(t)} s (band is 57–63 %).`);
       if (t > 120) return pass(`Held 60 % within ±3 %, peak ${Number(memo.max).toFixed(1)} %.`);
       return running(`Level ${lvl.toFixed(1)} %${t > 60 ? ' · extra demand on' : ''}`);
+    },
+  },
+  {
+    id: 'tank-plausible',
+    level: 'advanced',
+    title: '5. Lying sensor',
+    task: 'The low level switch is broken (always FALSE). Fill the tank, and when Level reads above 30 % while LevelLow still says FALSE for more than 2 s, close the inlet (FillValve and FillValvePos) and turn on the red lamp.',
+    hint: 'Compare two sensors that should agree: TON(IN := Level > 30 AND NOT LevelLow, PT := T#2s).',
+    check(m, t, memo) {
+      pressBetween(m, t, 'Start', 0.5, 0.7);
+      m.activeFaults.add('low-dead');
+      const lvl = m.level * 100;
+      if (lvl > 30 && memo.above === undefined) memo.above = t;
+      const above = memo.above as number | undefined;
+      if (m.stats.spilled > 0) return fail('The tank overflowed.');
+      if (m.lampRed && (above === undefined || t < above + 1.5)) return fail('Alarm raised before the sensors disagreed for 2 s.');
+      if (above !== undefined && t > above + 2 && m.lampRed && !m.inflowing) return pass(`Sensor disagreement caught at ${Math.round(t)} s, inlet closed.`);
+      if (t > 60) return fail(above === undefined ? 'The tank never filled above 30 %.' : 'The sensors disagree and no alarm was raised.');
+      return running(`Level ${Math.round(lvl)} %, LevelLow reads FALSE`);
     },
   },
 ];

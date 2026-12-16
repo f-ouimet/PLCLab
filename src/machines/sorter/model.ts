@@ -105,6 +105,8 @@ export class SorterModel implements Machine {
   startPressed = false;
   stopPressed = false;
   counts: StationCounts = { spawned: 0, good: 0, reject: 0, mistakes: 0 };
+  /** Every box that has landed in a bin, oldest first. */
+  log: { id: number; red: boolean; defect?: number; bin: 'good' | 'reject' }[] = [];
   private nextId = 1;
   private spawnTimer = 0;
 
@@ -117,6 +119,7 @@ export class SorterModel implements Machine {
 
   reset(): void {
     this.activeFaults.clear();
+    this.log = [];
     this.boxes = [];
     this.pusher = 0;
     this.counts = { spawned: 0, good: 0, reject: 0, mistakes: 0 };
@@ -200,6 +203,7 @@ export class SorterModel implements Machine {
     }
     const landed = this.boxes.filter((b) => b.state === 'falling' && b.y < -0.7);
     for (const b of landed) {
+      this.log.push({ id: b.id, red: b.red, defect: b.defect, bin: b.bin! });
       if (b.bin === 'good') this.counts.good++;
       else this.counts.reject++;
       if ((b.bin === 'good') === b.red) this.counts.mistakes++;

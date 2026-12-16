@@ -49,7 +49,7 @@ Add `?autostart` to the URL to run and press Start automatically.
 
 ## Challenges and faults
 
-Open **🏁 Challenges** above the editor, pick a task and press **Start challenge**. PLCLab resets the machine, runs your program, presses the panel buttons itself and tells you whether you passed. Some challenges inject a fault (a jammed belt, a stuck valve) that your program must detect. Completed challenges get a ✓.
+Open **🏁 Challenges** above the editor, pick a task and press **Start challenge**. Challenges are grouped by difficulty: ★ Beginner (start/stop, lamps, level band), ★★ Intermediate (sorting, batches, camera inspection) and ★★★ Advanced (fault detection, PID tuning, sensor plausibility, defect grading by result code, dirty-lens detection). PLCLab resets the machine, runs your program, presses the panel buttons itself and tells you whether you passed. Some challenges inject a fault (a jammed belt, a stuck valve) that your program must detect. Completed challenges get a ✓.
 
 The **⚠ Faults** menu in the 3D view lets you break things yourself: jam the conveyor, kill a sensor, seize the pusher, freeze the level transmitter…
 
