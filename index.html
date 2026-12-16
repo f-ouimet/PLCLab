@@ -14,10 +14,16 @@
     </header>
     <main class="layout">
       <section id="editor-panel" class="panel">
-        <h2>Program</h2>
+        <h2>I/O</h2>
+        <table id="io-table" class="io"></table>
+        <h2>Program (demo)</h2>
+        <pre id="program" class="code"></pre>
         <p class="placeholder">The ladder and Structured Text editors arrive in step 4.</p>
       </section>
-      <section id="scene-panel" class="panel scene"></section>
+      <section id="scene-panel" class="panel scene">
+        <div id="hud" class="hud"></div>
+        <div class="hint">Drag to orbit · scroll to zoom · click the START / STOP buttons on the panel</div>
+      </section>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

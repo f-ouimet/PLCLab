@@ -8,7 +8,7 @@ Built for self-study, for students, and as a portfolio piece.
 
 1. **Project setup** (done): TypeScript + Vite web app, Three.js 3D view, tests, CI and GitHub Pages deploy.
 2. **PLC engine** (done): scan cycle (read inputs → execute → write outputs), contacts, coils, timers, counters. Ladder and ST compile to one shared intermediate form.
-3. **3D station**: conveyor, box spawner, photo-eye, pusher, Start/Stop buttons, stack light, all wired to PLC I/O.
+3. **3D station** (done): conveyor, box feeder, photo-eye + colour sensor, pusher with limit switches, clickable Start/Stop buttons, stack light, good/reject bins with counters.
 4. **Editors**: drag-and-drop ladder editor with live power flow, Structured Text editor, example programs.
 
 ## The PLC engine
@@ -29,6 +29,22 @@ Motor := (Start OR Motor) AND NOT Stop;   (* seal-in starter *)
 Delay(IN := Sensor, PT := T#2s);
 Lamp := Delay.Q;
 ```
+
+## The sorting station
+
+Boxes arrive on a conveyor; about a third are red (defective). Your program should run the belt and push red boxes into the reject bin. The HUD counts good, rejected and *mistakes* (a red box in the good bin or a good box rejected).
+
+| Signal | Dir | Meaning |
+|---|---|---|
+| `Start`, `Stop` | IN | Panel buttons, TRUE while pressed |
+| `Sensor` | IN | Photo-eye: a box is under the sensor |
+| `RedBox` | IN | Colour sensor: that box is red |
+| `PusherOut`, `PusherIn` | IN | Pusher limit switches |
+| `Conveyor` | OUT | Conveyor motor |
+| `Pusher` | OUT | Pusher valve, extends while TRUE |
+| `LampGreen`, `LampRed` | OUT | Stack light |
+
+Add `?autostart` to the URL to run and press Start automatically.
 
 ## Running locally
 

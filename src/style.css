@@ -35,3 +35,23 @@ button.stop { background: var(--stop); }
 @media (max-width: 800px) {
   .layout { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
 }
+.io { border-collapse: collapse; width: 100%; font-size: 0.85rem; margin-bottom: 1rem; }
+.io td { padding: 0.2rem 0.4rem; border-bottom: 1px solid var(--border); }
+.io td.name { font-family: monospace; }
+.io td.desc { color: var(--muted); }
+.io .dir { color: var(--muted); font-size: 0.75rem; }
+.dot { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; background: #3a3f47; }
+.dot.on { background: #f1c40f; box-shadow: 0 0 6px #f1c40f; }
+.code {
+  font-size: 0.8rem; background: #11141a; border: 1px solid var(--border);
+  padding: 0.6rem; border-radius: 4px; overflow: auto;
+}
+.hud {
+  position: absolute; top: 0.6rem; left: 0.6rem; background: rgba(17, 20, 26, 0.8);
+  padding: 0.4rem 0.7rem; border-radius: 4px; font-family: monospace; font-size: 0.85rem; pointer-events: none;
+}
+.hint {
+  position: absolute; bottom: 0.5rem; left: 0; right: 0; text-align: center;
+  color: var(--muted); font-size: 0.8rem; pointer-events: none;
+}
+.status.fault { color: var(--stop); }
