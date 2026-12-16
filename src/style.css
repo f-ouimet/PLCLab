@@ -169,3 +169,60 @@ input.invalid { border-color: var(--stop); }
 .io.map th { text-align: left; color: var(--muted); font-weight: 500; padding: 0.2rem 0.4rem; border-bottom: 1px solid var(--border); }
 .io.map td { font-family: var(--mono); }
 .editor-panel.external-mode .tabs, .editor-panel.external-mode .lang-pane, .editor-panel.external-mode .error { display: none !important; }
+
+/* ---- FPGA board dialog ---- */
+dialog.fpga {
+  width: min(1250px, 96vw); max-height: 94vh; padding: 0; color: var(--text);
+  background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+  display: none; flex-direction: column;
+}
+dialog.fpga[open] { display: flex; }
+dialog.fpga::backdrop { background: rgba(0, 0, 0, 0.6); }
+.fpga-head { display: flex; align-items: center; gap: 0.6rem; padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--border); }
+.fpga-head h2 { margin: 0 0.6rem 0 0; font-size: 1.05rem; }
+.fpga-body { display: grid; grid-template-columns: 1.7fr 1fr; gap: 0.8rem; padding: 0.6rem 0.9rem; overflow: auto; min-height: 0; }
+.fpga-help, .fpga-note { margin: 0.2rem 0; font-size: 0.85rem; }
+.board-svg { width: 100%; height: auto; display: block; font-family: var(--mono); }
+.board-svg .pcb { fill: #1d3a2a; stroke: #2f5a41; stroke-width: 2; }
+.board-svg .chip { fill: #111; stroke: #444; }
+.board-svg .chip-text, .board-svg .usb-text { fill: #aaa; font-size: 12px; text-anchor: middle; }
+.board-svg .usb { fill: #9aa3ad; }
+.board-svg .usb-text { fill: #222; font-size: 10px; }
+.board-svg .pin { cursor: pointer; }
+.board-svg .pin circle, .board-svg .pin rect { fill: #c9a94a; stroke: #7a6420; stroke-width: 1.5; }
+.board-svg .pin.led circle { fill: #3a1010; stroke: #d34; }
+.board-svg .pin.button rect { fill: #333; stroke: #999; }
+.board-svg .pin.used circle, .board-svg .pin.used rect { stroke: var(--accent); stroke-width: 3; }
+.board-svg .pin.led.used circle { fill: #f44; }
+.board-svg .pin.target circle, .board-svg .pin.target rect { stroke: var(--power); stroke-width: 3; }
+.board-svg .pin.blocked { opacity: 0.25; cursor: not-allowed; }
+.board-svg .pin:hover circle, .board-svg .pin:hover rect { filter: brightness(1.5); }
+.board-svg .pin-label { fill: #e6e9ee; font-size: 11px; text-anchor: middle; pointer-events: none; }
+.board-svg .pin-num { fill: #9fb5a7; font-size: 9px; text-anchor: middle; }
+.board-svg .sig-label { font-size: 11px; font-weight: 700; text-anchor: middle; pointer-events: none; }
+.board-svg .sig-label.input { fill: #7fd1ff; }
+.board-svg .sig-label.output { fill: #ffd27f; }
+.fpga-signals tr.armed td { background: #23405f; }
+.fpga-signals tr.special .name { font-style: italic; }
+.fpga-signals .name { cursor: pointer; }
+.fpga-signals select { max-width: 13rem; }
+.fpga-messages { display: flex; flex-direction: column; gap: 0.3rem; margin-top: 0.5rem; }
+.fpga-warn { background: #3a331d; border: 1px solid #b08a2e; color: #ffe3a8; padding: 0.35rem 0.6rem; border-radius: 4px; font-size: 0.85rem; }
+.fpga-files { border-top: 1px solid var(--border); padding: 0.4rem 0.9rem 0.8rem; display: flex; flex-direction: column; min-height: 0; }
+.fpga-code { margin: 0.4rem 0 0; max-height: 28vh; overflow: auto; background: #11141a; border: 1px solid var(--border); border-radius: 4px; padding: 0.5rem; font-family: var(--mono); font-size: 0.8rem; }
+@media (max-width: 900px) { .fpga-body { grid-template-columns: 1fr; } }
+.board-svg .sig-label.angled { text-anchor: start; }
+.board-svg .pin.gpio.used circle { fill: var(--accent); }
+.toolbar button { white-space: nowrap; flex-shrink: 0; }
+.board-svg .header { fill: #111; stroke: #333; }
+.board-svg .header-name { fill: #e6e9ee; font-size: 12px; font-weight: 700; text-anchor: middle; }
+.board-svg .ball-name { fill: #2a2000; font-size: 7px; font-weight: 700; text-anchor: middle; pointer-events: none; }
+.board-svg .pin.used .ball-name { fill: #fff; }
+.board-svg .pin.reserved circle { fill: #6b2b2b; stroke: #8a3a3a; }
+.board-svg .pin.reserved .ball-name { fill: #e8b4b4; }
+.board-svg .pin.reserved { cursor: help; }
+.board-svg .leader { stroke-width: 1.2; fill: none; }
+.board-svg .leader.input { stroke: #7fd1ff; }
+.board-svg .leader.output { stroke: #ffd27f; }
+.board-svg .sig-label.end { text-anchor: end; }
+.board-svg .power-pin { fill: #555; stroke: #777; }

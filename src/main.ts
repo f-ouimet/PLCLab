@@ -9,6 +9,7 @@ import { BridgeClient, defaultBridgeUrl, type BridgeStatus } from './bridge/clie
 import { buildIoMap, ignitionPath, modbusRef, openPlcAddress } from './bridge/ioMap';
 import { LadderEditor } from './ui/ladderEditor';
 import { StEditor } from './ui/stEditor';
+import { FpgaPanel } from './ui/fpgaPanel';
 
 type Lang = 'ladder' | 'st';
 interface Saved { lang: Lang; ladder: LadderProgram; st: string }
@@ -311,6 +312,18 @@ function compile(): Program | null {
     return null;
   }
 }
+
+// ---------- FPGA export ----------
+const fpga = new FpgaPanel({
+  compile: () => {
+    const prog = compile();
+    if (prog) hideError();
+    return prog;
+  },
+  machineId: () => machine.id,
+  programName: () => `${machine.name} (${lang === 'ladder' ? 'ladder' : 'Structured Text'})`,
+});
+$<HTMLButtonElement>('fpga-btn').addEventListener('click', () => fpga.open());
 
 // ---------- Run / Stop ----------
 runBtn.addEventListener('click', () => {
